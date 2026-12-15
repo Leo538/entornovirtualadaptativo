@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/suelo.png" id="1_suelo"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/paredes.png" id="2_paredes"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/estanteria_izquierda.png" id="3_izquierda"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/estanteria_derecha.png" id="4_derecha"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/estanteria_baja.png" id="5_baja"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/recepcion.png" id="6_recepcion"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/mesa_lectura.png" id="7_mesa"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/planta.png" id="8_planta"]
+
+[sub_resource type="RectangleShape2D" id="Forma_fondo"]
+size = Vector2(384, 56)
+
+[sub_resource type="RectangleShape2D" id="Forma_lateral"]
+size = Vector2(19, 142)
+
+[sub_resource type="RectangleShape2D" id="Forma_frente"]
+size = Vector2(384, 18)
+
+[sub_resource type="RectangleShape2D" id="Forma_estanteria"]
+size = Vector2(105, 16)
+
+[sub_resource type="RectangleShape2D" id="Forma_estanteria_baja"]
+size = Vector2(92, 42)
+
+[sub_resource type="RectangleShape2D" id="Forma_mostrador"]
+size = Vector2(96, 34)
+
+[sub_resource type="RectangleShape2D" id="Forma_ala"]
+size = Vector2(24, 14)
+
+[sub_resource type="RectangleShape2D" id="Forma_silla"]
+size = Vector2(22, 20)
+
+[sub_resource type="RectangleShape2D" id="Forma_mesa"]
+size = Vector2(80, 44)
+
+[sub_resource type="RectangleShape2D" id="Forma_maceta"]
+size = Vector2(16, 14)
+
+[node name="MapaBiblioteca" type="Node2D"]
+texture_filter = 1
+
+[node name="Suelo" type="Sprite2D" parent="."]
+texture = ExtResource("1_suelo")
+centered = false
+
+[node name="Paredes" type="StaticBody2D" parent="."]
+
+[node name="Revestimiento" type="Sprite2D" parent="Paredes"]
+texture = ExtResource("2_paredes")
+centered = false
+
+[node name="Fondo" type="CollisionShape2D" parent="Paredes"]
+position = Vector2(192, 28)
+shape = SubResource("Forma_fondo")
+
+[node name="Izquierda" type="CollisionShape2D" parent="Paredes"]
+position = Vector2(9.5, 127)
+shape = SubResource("Forma_lateral")
+
+[node name="Derecha" type="CollisionShape2D" parent="Paredes"]
+position = Vector2(374.5, 127)
+shape = SubResource("Forma_lateral")
+
+[node name="Frente" type="CollisionShape2D" parent="Paredes"]
+position = Vector2(192, 207)
+shape = SubResource("Forma_frente")
+
+[node name="Mobiliario" type="Node2D" parent="."]
+
+[node name="EstanteriaIzquierda" type="StaticBody2D" parent="Mobiliario"]
+position = Vector2(24, 8)
+
+[node name="Imagen" type="Sprite2D" parent="Mobiliario/EstanteriaIzquierda"]
+texture = ExtResource("3_izquierda")
+centered = false
+
+[node name="Colision" type="CollisionShape2D" parent="Mobiliario/EstanteriaIzquierda"]
+position = Vector2(56.5, 46)
+shape = SubResource("Forma_estanteria")
+
+[node name="EstanteriaDerecha" type="StaticBody2D" parent="Mobiliario"]
+position = Vector2(247, 8)
+
+[node name="Imagen" type="Sprite2D" parent="Mobiliario/EstanteriaDerecha"]
+texture = ExtResource("4_derecha")
+centered = false
+
+[node name="Colision" type="CollisionShape2D" parent="Mobiliario/EstanteriaDerecha"]
+position = Vector2(56.5, 46)
+shape = SubResource("Forma_estanteria")
+
+[node name="EstanteriaBaja" type="StaticBody2D" parent="Mobiliario"]
+position = Vector2(33, 60)
+
+[node name="Imagen" type="Sprite2D" parent="Mobiliario/EstanteriaBaja"]
+texture = ExtResource("5_baja")
+centered = false
+
+[node name="Colision" type="CollisionShape2D" parent="Mobiliario/EstanteriaBaja"]
+position = Vector2(50, 41)
+shape = SubResource("Forma_estanteria_baja")
+
+[node name="Recepcion" type="StaticBody2D" parent="Mobiliario"]
+position = Vector2(34, 121)
+
+[node name="Imagen" type="Sprite2D" parent="Mobiliario/Recepcion"]
+texture = ExtResource("6_recepcion")
+centered = false
+
+[node name="Mostrador" type="CollisionShape2D" parent="Mobiliario/Recepcion"]
+position = Vector2(53, 46)
+shape = SubResource("Forma_mostrador")
+
+[node name="AlaIzquierda" type="CollisionShape2D" parent="Mobiliario/Recepcion"]
+position = Vector2(17, 22)
+shape = SubResource("Forma_ala")
+
+[node name="Silla" type="CollisionShape2D" parent="Mobiliario/Recepcion"]
+position = Vector2(53, 19)
+shape = SubResource("Forma_silla")
+
+[node name="MesaDeLectura" type="StaticBody2D" parent="Mobiliario"]
+position = Vector2(257, 89)
+
+[node name="Imagen" type="Sprite2D" parent="Mobiliario/MesaDeLectura"]
+texture = ExtResource("7_mesa")
+centered = false
+
+[node name="Mesa" type="CollisionShape2D" parent="Mobiliario/MesaDeLectura"]
+position = Vector2(45, 39)
+shape = SubResource("Forma_mesa")
+
+[node name="SillaTrasera" type="CollisionShape2D" parent="Mobiliario/MesaDeLectura"]
+position = Vector2(42, 16)
+shape = SubResource("Forma_silla")
+
+[node name="SillaDelantera" type="CollisionShape2D" parent="Mobiliario/MesaDeLectura"]
+position = Vector2(43, 66)
+shape = SubResource("Forma_silla")
+
+[node name="PlantaIzquierda" type="StaticBody2D" parent="Mobiliario"]
+position = Vector2(126, 159)
+
+[node name="Imagen" type="Sprite2D" parent="Mobiliario/PlantaIzquierda"]
+texture = ExtResource("8_planta")
+centered = false
+
+[node name="Maceta" type="CollisionShape2D" parent="Mobiliario/PlantaIzquierda"]
+position = Vector2(17, 25)
+shape = SubResource("Forma_maceta")
+
+[node name="PlantaDerecha" type="StaticBody2D" parent="Mobiliario"]
+position = Vector2(224, 159)
+
+[node name="Imagen" type="Sprite2D" parent="Mobiliario/PlantaDerecha"]
+texture = ExtResource("8_planta")
+centered = false
+flip_h = true
+
+[node name="Maceta" type="CollisionShape2D" parent="Mobiliario/PlantaDerecha"]
+position = Vector2(17, 25)
+shape = SubResource("Forma_maceta")
+
+[node name="PuntoDeEntrada" type="Marker2D" parent="."]
+position = Vector2(192, 182)
