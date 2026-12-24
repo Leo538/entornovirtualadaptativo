@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ingreso/ingreso.gd" id="1_flujo"]
+[ext_resource type="PackedScene" path="res://ingreso/login.tscn" id="2_login"]
+
+[node name="Ingreso" type="Node"]
+script = ExtResource("1_flujo")
+
+[node name="Login" parent="." instance=ExtResource("2_login")]

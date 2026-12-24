@@ -1,0 +1,117 @@
+class_name HudArchivo
+extends CanvasLayer
+
+signal cierre_solicitado
+
+var caso: CatalogoCasos.Caso
+var modalidad: EjercicioEvidencia.Modalidad
+
+@onready var libro: LibroLecturas = %LibroLecturas
+@onready var actividad: ActividadEvidencia = %ActividadEvidencia
+
+
+func _ready() -> void:
+	%Desplazamiento.resized.connect(_ajustar_lectura)
+	_ajustar_lectura()
+	%Cerrar.pressed.connect(cierre_solicitado.emit)
+	libro.cierre_solicitado.connect(cierre_solicitado.emit)
+	%IrActividad.pressed.connect(_ir_a_actividad)
+	actividad.lectura_solicitada.connect(_ir_a_lectura)
+	actividad.cierre_solicitado.connect(cierre_solicitado.emit)
+	actividad.resultado_mostrado.connect(_enfocar_resultado)
+
+
+func _ajustar_lectura() -> void:
+	var compacto: bool = %Desplazamiento.size.x < 560.0
+	%Titulo.theme_type_variation = &"Encabezado" if compacto else &"Titulo"
+	%Texto.theme_type_variation = &"LecturaCompacta" if compacto else &"Lectura"
+
+
+func mostrar_caso(asignado: CatalogoCasos.Caso, tipo: EjercicioEvidencia.Modalidad) -> void:
+	caso = asignado
+	modalidad = tipo
+	actividad.preparar(caso, modalidad)
+	_preparar_lectura()
+
+
+func accion_consulta() -> String:
+	match modalidad:
+		EjercicioEvidencia.Modalidad.TALLER:
+			return "E · Revisar el tablero"
+		EjercicioEvidencia.Modalidad.CASOS_INTEGRADOS:
+			return "E · Consultar registro"
+		_:
+			return "E · Consultar al tutor"
+
+
+func abrir_documento(lectura: LecturaCatalogo) -> void:
+	%Expediente.show()
+	_mostrar_vista(libro)
+	libro.abrir(lectura)
+
+
+func _preparar_lectura() -> void:
+	%Categoria.text = "EXPEDIENTE  ·  LECTURA INICIAL"
+	%Titulo.text = caso.titulo
+	%Texto.text = caso.texto
+	%Apoyo.text = caso.ayuda
+	%Recuadro.visible = not caso.ayuda.is_empty()
+
+
+func _preparar_consulta() -> void:
+	var ejercicio := actividad.ejercicio
+	%Recuadro.show()
+	match modalidad:
+		EjercicioEvidencia.Modalidad.TALLER:
+			%Categoria.text = "TALLER  ·  TABLERO DE EVIDENCIAS"
+			%Texto.text = ejercicio.pregunta
+			%Apoyo.text = ejercicio.pista
+		EjercicioEvidencia.Modalidad.CASOS_INTEGRADOS:
+			%Categoria.text = "CASOS INTEGRADOS  ·  REGISTRO COMPLEMENTARIO"
+			%Texto.text = ejercicio.apoyo
+			%Apoyo.text = ejercicio.pregunta
+		_:
+			%Categoria.text = "LECTURAS  ·  ORIENTACIÓN DEL TUTOR"
+			%Texto.text = ejercicio.pregunta
+			%Apoyo.text = ejercicio.pista
+
+
+func mostrar_aviso(accion: String) -> void:
+	%Accion.text = accion
+	%Aviso.visible = not accion.is_empty() and not %Expediente.visible
+
+
+func mostrar_expediente(abierto: bool, practicar: bool = false, consultar: bool = false) -> void:
+	%Expediente.visible = abierto
+	if abierto:
+		if practicar:
+			_ir_a_actividad()
+		else:
+			_ir_a_lectura()
+			if consultar:
+				_preparar_consulta()
+
+
+func _enfocar_resultado(resultado: Control) -> void:
+	# El recuadro adquiere su altura después de que los contenedores ajusten el texto.
+	await get_tree().process_frame
+	if resultado.is_visible_in_tree():
+		%Desplazamiento.ensure_control_visible(resultado)
+
+
+func _mostrar_vista(vista: Control) -> void:
+	%Panel.visible = vista == %Panel
+	actividad.visible = vista == actividad
+	libro.visible = vista == libro
+	%Desplazamiento.scroll_vertical = 0
+
+
+func _ir_a_actividad() -> void:
+	_mostrar_vista(actividad)
+	actividad.comenzar()
+
+
+func _ir_a_lectura() -> void:
+	_preparar_lectura()
+	_mostrar_vista(%Panel)
+	%IrActividad.grab_focus()

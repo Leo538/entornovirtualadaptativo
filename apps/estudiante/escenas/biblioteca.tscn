@@ -1,25 +1,15 @@
 [gd_scene format=3 uid="uid://bo4t7p4noyl6v"]
 
-[ext_resource type="Script" uid="uid://6hs1cgoh6egw" path="res://escenas/biblioteca.gd" id="1_biblioteca"]
-[ext_resource type="PackedScene" path="res://escenas/mapa_biblioteca.tscn" id="2_mapa"]
+[ext_resource type="PackedScene" path="res://escenas/sala_base.tscn" id="1_sala"]
+[ext_resource type="Script" uid="uid://6hs1cgoh6egw" path="res://escenas/biblioteca.gd" id="2_biblioteca"]
+[ext_resource type="PackedScene" path="res://escenas/mapa_biblioteca.tscn" id="3_mapa"]
+[ext_resource type="JSON" path="res://lector/lecturas.json" id="4_lecturas"]
 
-[node name="Biblioteca" type="Node2D" unique_id=1783684210]
-script = ExtResource("1_biblioteca")
+[node name="Biblioteca" node_paths=PackedStringArray("mapa", "atril", "puesto_consulta") unique_id=1783684210 instance=ExtResource("1_sala")]
+script = ExtResource("2_biblioteca")
+mapa = NodePath("MapaBiblioteca")
+atril = NodePath("MapaBiblioteca/Interacciones/Atril")
+catalogo_atril = ExtResource("4_lecturas")
+puesto_consulta = NodePath("MapaBiblioteca/Interacciones/Mesa")
 
-[node name="Fondo" type="CanvasLayer" parent="."]
-layer = -1
-
-[node name="Color" type="ColorRect" parent="Fondo"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.152941, 0.101961, 0.152941, 1)
-
-[node name="MapaBiblioteca" parent="." instance=ExtResource("2_mapa")]
-
-[node name="Camara" type="Camera2D" parent="."]
-position = Vector2(192, 108)
-zoom = Vector2(3, 3)
+[node name="MapaBiblioteca" parent="." index="1" instance=ExtResource("3_mapa")]

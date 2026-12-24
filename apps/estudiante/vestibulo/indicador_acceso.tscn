@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vestibulo/indicador_acceso.gd" id="1_indicador"]
+
+[node name="IndicadorAcceso" type="CanvasLayer"]
+script = ExtResource("1_indicador")
+
+[node name="Centro" type="HBoxContainer" parent="."]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_right = -16.0
+offset_top = -14.0
+offset_bottom = -14.0
+alignment = 1
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Aviso" type="PanelContainer" parent="Centro"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Hud"
+custom_minimum_size = Vector2(168, 44)
+custom_maximum_size = Vector2(636, -1)
+propagate_maximum_size = false
+size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="Texto" type="Label" parent="Centro/Aviso"]
+unique_name_in_owner = true
+theme_type_variation = &"TextoHud"
+horizontal_alignment = 1
+
+[node name="Duracion" type="Timer" parent="."]
+wait_time = 4.0
+one_shot = true

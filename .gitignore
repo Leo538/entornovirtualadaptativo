@@ -1,1 +1,14 @@
-/apps/estudiante/.godot/
+# Caché generada por Godot 4
+.godot/
+
+# Credenciales de exportación
+export_credentials.cfg
+
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db

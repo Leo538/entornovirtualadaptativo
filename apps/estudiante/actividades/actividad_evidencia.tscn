@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://actividades/actividad_evidencia.gd" id="1_actividad"]
+
+[node name="ActividadEvidencia" type="PanelContainer"]
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(1016, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+script = ExtResource("1_actividad")
+
+[node name="Contenido" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 14
+
+[node name="Categoria" type="Label" parent="Contenido"]
+unique_name_in_owner = true
+theme_type_variation = &"Dorado"
+autowrap_mode = 3
+
+[node name="Columnas" type="BoxContainer" parent="Contenido"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="Lectura" type="VBoxContainer" parent="Contenido/Columnas"]
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.35
+theme_override_constants/separation = 12
+
+[node name="Titulo" type="Label" parent="Contenido/Columnas/Lectura"]
+unique_name_in_owner = true
+theme_type_variation = &"Encabezado"
+autowrap_mode = 3
+
+[node name="Fragmentos" type="VBoxContainer" parent="Contenido/Columnas/Lectura"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+
+[node name="PreguntaOriginal" type="Label" parent="Contenido/Columnas/Lectura"]
+unique_name_in_owner = true
+theme_type_variation = &"Ayuda"
+autowrap_mode = 3
+
+[node name="Ejercicio" type="VBoxContainer" parent="Contenido/Columnas"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Instruccion" type="Label" parent="Contenido/Columnas/Ejercicio"]
+theme_type_variation = &"Encabezado"
+text = "Marca un fragmento"
+autowrap_mode = 3
+
+[node name="Pregunta" type="Label" parent="Contenido/Columnas/Ejercicio"]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="Apoyo" type="PanelContainer" parent="Contenido/Columnas/Ejercicio"]
+unique_name_in_owner = true
+theme_type_variation = &"Aviso"
+
+[node name="Contenido" type="VBoxContainer" parent="Contenido/Columnas/Ejercicio/Apoyo"]
+
+[node name="TipoApoyo" type="Label" parent="Contenido/Columnas/Ejercicio/Apoyo/Contenido"]
+unique_name_in_owner = true
+theme_type_variation = &"Dorado"
+autowrap_mode = 3
+
+[node name="Detalle" type="Label" parent="Contenido/Columnas/Ejercicio/Apoyo/Contenido"]
+unique_name_in_owner = true
+theme_type_variation = &"Ayuda"
+autowrap_mode = 3
+
+[node name="Enviar" type="Button" parent="Contenido/Columnas/Ejercicio"]
+unique_name_in_owner = true
+text = "Enviar evidencia"
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+disabled = true
+
+[node name="Resultado" type="VBoxContainer" parent="Contenido/Columnas/Ejercicio"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Estado" type="Label" parent="Contenido/Columnas/Ejercicio/Resultado"]
+unique_name_in_owner = true
+theme_type_variation = &"CampoTitulo"
+autowrap_mode = 3
+
+[node name="Devolucion" type="Label" parent="Contenido/Columnas/Ejercicio/Resultado"]
+unique_name_in_owner = true
+theme_type_variation = &"Ayuda"
+autowrap_mode = 3
+
+[node name="Separador" type="HSeparator" parent="Contenido"]
+
+[node name="Acciones" type="HBoxContainer" parent="Contenido"]
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="Salir" type="Button" parent="Contenido/Acciones"]
+unique_name_in_owner = true
+theme_type_variation = &"Alternativa"
+text = "Volver a la sala"
+custom_minimum_size = Vector2(160, 44)
+mouse_default_cursor_shape = 2
+
+[node name="Leer" type="Button" parent="Contenido/Acciones"]
+unique_name_in_owner = true
+theme_type_variation = &"Alternativa"
+text = "Volver a la lectura"
+custom_minimum_size = Vector2(160, 44)
+mouse_default_cursor_shape = 2

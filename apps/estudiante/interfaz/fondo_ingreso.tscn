@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://recursos/interfaz/campus.png" id="1_campus"]
+
+[ext_resource type="PackedScene" path="res://interfaz/marca.tscn" id="2_marca"]
+
+[node name="FondoIngreso" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Campus0" parent="." type="TextureRect"]
+anchor_left = 0
+anchor_right = 0.5
+anchor_bottom = 1.0
+texture_filter = 1
+texture = ExtResource("1_campus")
+expand_mode = 1
+stretch_mode = 6
+flip_h = false
+mouse_filter = 2
+
+[node name="Campus1" parent="." type="TextureRect"]
+anchor_left = 0.5
+anchor_right = 1
+anchor_bottom = 1.0
+texture_filter = 1
+texture = ExtResource("1_campus")
+expand_mode = 1
+stretch_mode = 6
+flip_h = true
+mouse_filter = 2
+
+[node name="Sombra" parent="." type="Panel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"SombraIngreso"
+mouse_filter = 2
+
+[node name="Marca" parent="." instance=ExtResource("2_marca")]
+offset_left = 32.0
+offset_top = 19.0

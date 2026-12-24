@@ -1,16 +1,119 @@
+class_name Biblioteca
 extends Node2D
+## Comportamiento común de las salas de la biblioteca.
+
+signal regreso_solicitado
+
+@export var mapa: Node2D
+@export var modalidad: EjercicioEvidencia.Modalidad = EjercicioEvidencia.Modalidad.LECTURA
+@export var atril: PuntoInteraccion
+@export var catalogo_atril: JSON
+@export var estacion_actividad: PuntoInteraccion
+@export var puesto_consulta: PuntoInteraccion
 
 @onready var camara: Camera2D = $Camara
-@onready var suelo: Sprite2D = $MapaBiblioteca/Suelo
+@onready var suelo: Sprite2D = mapa.get_node("Suelo")
+@onready var jugador: Jugador = $Jugador
+@onready var hud: HudArchivo = $HudArchivo
+
+var personaje: String
+var caso: CatalogoCasos.Caso
+var lectura_atril: LecturaCatalogo
+var punto_cercano: PuntoInteraccion
+var expediente_abierto := false
+var cerca_de_salida := false
+
+
+func configurar(avatar: String, asignado: CatalogoCasos.Caso) -> void:
+	personaje = avatar
+	caso = asignado
 
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_encuadrar_sala)
 	_encuadrar_sala()
+	jugador.global_position = mapa.get_node("PuntoDeEntrada").global_position
+	jugador.elegir_avatar(personaje)
+	if atril != null:
+		var lecturas := LecturaCatalogo.cargar(catalogo_atril)
+		if not lecturas.is_empty():
+			lectura_atril = lecturas[0]
+	if caso != null:
+		hud.mostrar_caso(caso, modalidad)
+	for punto: PuntoInteraccion in mapa.get_node("Interacciones").get_children():
+		if punto == atril or caso != null:
+			punto.proximidad_cambiada.connect(_actualizar_proximidad.bind(punto))
+	$Salida.proximidad_cambiada.connect(_actualizar_salida)
+	hud.cierre_solicitado.connect(_mostrar_expediente.bind(false))
 
 
 func _encuadrar_sala() -> void:
-	var sala := suelo.get_rect()
+	var sala := suelo.global_transform * suelo.get_rect()
 	var escala := get_viewport_rect().size / sala.size
-	camara.global_position = suelo.to_global(sala.get_center())
-	camara.zoom = Vector2.ONE * minf(escala.x, escala.y)
+	# En ventanas estrechas seguimos al jugador sin reducir las placas a unos pocos píxeles.
+	var zoom := minf(escala.y, maxf(escala.x, 1.8))
+	camara.zoom = Vector2.ONE * zoom
+	camara.global_position = sala.get_center()
+	camara.limit_left = roundi(sala.position.x)
+	camara.limit_right = roundi(sala.end.x)
+	camara.limit_enabled = zoom > escala.x
+	set_process(camara.limit_enabled)
+
+
+func _process(_delta: float) -> void:
+	camara.global_position.x = jugador.global_position.x
+
+
+func _actualizar_proximidad(cerca: bool, punto: PuntoInteraccion) -> void:
+	if cerca:
+		punto_cercano = punto
+	elif punto_cercano == punto:
+		punto_cercano = null
+	_actualizar_aviso()
+
+
+func _actualizar_salida(cerca: bool) -> void:
+	cerca_de_salida = cerca
+	_actualizar_aviso()
+
+
+func _actualizar_aviso() -> void:
+	$Salida/Cartel.visible = not cerca_de_salida and punto_cercano == null
+	if cerca_de_salida:
+		hud.mostrar_aviso("E · Volver al vestíbulo")
+	elif punto_cercano == null:
+		hud.mostrar_aviso("")
+	elif punto_cercano == atril:
+		hud.mostrar_aviso("E · Abrir lectura" if lectura_atril != null else "Lectura no disponible")
+	elif punto_cercano == estacion_actividad:
+		hud.mostrar_aviso("E · Ir a la actividad")
+	elif punto_cercano == puesto_consulta:
+		hud.mostrar_aviso(hud.accion_consulta())
+	else:
+		hud.mostrar_aviso("E · Abrir expediente")
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if expediente_abierto and evento.is_action_pressed("ui_cancel"):
+		_mostrar_expediente(false)
+	elif evento.is_action_pressed("interactuar"):
+		if cerca_de_salida and not expediente_abierto:
+			get_viewport().set_input_as_handled()
+			regreso_solicitado.emit()
+		elif punto_cercano != null:
+			_mostrar_expediente(not expediente_abierto)
+
+
+func _mostrar_expediente(abierto: bool) -> void:
+	var abrir_atril := abierto and atril != null and punto_cercano == atril
+	if abrir_atril and lectura_atril == null:
+		return
+	expediente_abierto = abierto
+	jugador.set_physics_process(not abierto)
+	if abrir_atril:
+		hud.abrir_documento(lectura_atril)
+	else:
+		hud.mostrar_expediente(
+			abierto, punto_cercano == estacion_actividad, punto_cercano == puesto_consulta
+		)
+	_actualizar_aviso()

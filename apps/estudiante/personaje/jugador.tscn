@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://personaje/jugador.gd" id="1_jugador"]
+[ext_resource type="Texture2D" path="res://recursos/personajes/hombre.png" id="2_avatar"]
+
+[sub_resource type="CircleShape2D" id="Pies"]
+radius = 6.0
+
+[node name="Jugador" type="CharacterBody2D"]
+collision_layer = 2
+motion_mode = 1
+script = ExtResource("1_jugador")
+
+[node name="Imagen" type="Sprite2D" parent="."]
+position = Vector2(0, -20)
+texture_filter = 1
+texture = ExtResource("2_avatar")
+hframes = 3
+vframes = 3
+
+[node name="Colision" type="CollisionShape2D" parent="."]
+shape = SubResource("Pies")

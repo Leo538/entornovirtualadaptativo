@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://recursos/interfaz/marca.svg" id="1_logo"]
+
+[node name="MarcaArchivo" type="HBoxContainer"]
+theme_override_constants/separation = 13
+mouse_filter = 2
+
+[node name="Emblema" parent="." type="TextureRect"]
+custom_minimum_size = Vector2(44, 44)
+texture = ExtResource("1_logo")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Separador" parent="." type="VSeparator"]
+custom_minimum_size = Vector2(2, 36)
+size_flags_vertical = 4
+theme_type_variation = &"AcentoVertical"
+
+[node name="Nombre" parent="." type="Label"]
+theme_type_variation = &"Encabezado"
+text = "Archivo de Ingeniería"

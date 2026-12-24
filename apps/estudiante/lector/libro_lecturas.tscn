@@ -1,0 +1,236 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lector/libro_lecturas.gd" id="1_libro"]
+[ext_resource type="Theme" path="res://lector/tema_libro.tres" id="2_tema"]
+[ext_resource type="Shader" path="res://lector/papel.gdshader" id="3_papel"]
+[ext_resource type="Script" path="res://lector/acabado_libro.gd" id="4_acabado"]
+[ext_resource type="Script" path="res://lector/hoja_lectura.gd" id="5_hoja"]
+[ext_resource type="Script" path="res://lector/pliegue_hoja.gd" id="6_pliegue"]
+[ext_resource type="Script" path="res://lector/estuche_lectura.gd" id="7_estuche"]
+
+[sub_resource type="ShaderMaterial" id="Papel"]
+shader = ExtResource("3_papel")
+shader_parameter/derecha = true
+
+[node name="LibroLecturas" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = ExtResource("2_tema")
+script = ExtResource("1_libro")
+
+[node name="Centro" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Mesa" type="VBoxContainer" parent="Centro"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Cabecera" type="HBoxContainer" parent="Centro/Mesa"]
+custom_minimum_size = Vector2(0, 34)
+
+[node name="Sala" type="Label" parent="Centro/Mesa/Cabecera"]
+size_flags_horizontal = 3
+theme_type_variation = &"Sala"
+text = "Sala de Lecturas"
+
+[node name="Cerrar" type="Button" parent="Centro/Mesa/Cabecera"]
+unique_name_in_owner = true
+theme_type_variation = &"BotonLibro"
+mouse_default_cursor_shape = 2
+text = "Volver a la sala"
+
+[node name="Puesto" type="BoxContainer" parent="Centro/Mesa"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_constants/separation = 23
+
+[node name="Libro" type="VBoxContainer" parent="Centro/Mesa/Puesto"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 7
+
+[node name="Tapa" type="PanelContainer" parent="Centro/Mesa/Puesto/Libro"]
+size_flags_vertical = 3
+theme_type_variation = &"Tapa"
+
+[node name="Canto" type="PanelContainer" parent="Centro/Mesa/Puesto/Libro/Tapa"]
+theme_type_variation = &"Canto"
+
+[node name="Hoja" type="Control" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto"]
+clip_contents = true
+
+[node name="Papel" type="ColorRect" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja"]
+material = SubResource("Papel")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Acabado" type="Control" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_acabado")
+
+[node name="Margenes" type="MarginContainer" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_right = 29
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="Contenido" type="VBoxContainer" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes"]
+theme_override_constants/separation = 10
+
+[node name="Cabecera" type="HBoxContainer" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido"]
+
+[node name="Tipologia" type="Label" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido/Cabecera"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"Tipologia"
+text_overrun_behavior = 3
+
+[node name="Contador" type="Label" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido/Cabecera"]
+unique_name_in_owner = true
+theme_type_variation = &"Folio"
+
+[node name="Filete" type="ColorRect" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido"]
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.702, 0.58, 0.361, 1)
+mouse_filter = 2
+
+[node name="Texto" type="TextEdit" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+editable = false
+wrap_mode = 1
+deselect_on_focus_loss_enabled = false
+script = ExtResource("5_hoja")
+
+[node name="Pie" type="HBoxContainer" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido"]
+
+[node name="Anterior" type="Button" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido/Pie"]
+unique_name_in_owner = true
+theme_type_variation = &"BotonLibro"
+mouse_default_cursor_shape = 2
+text = "‹  Anterior"
+custom_minimum_size = Vector2(118, 36)
+tooltip_text = "Página anterior (Re Pág)"
+
+[node name="Espacio" type="Control" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido/Pie"]
+size_flags_horizontal = 3
+
+[node name="Siguiente" type="Button" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Margenes/Contenido/Pie"]
+unique_name_in_owner = true
+theme_type_variation = &"BotonLibro"
+mouse_default_cursor_shape = 2
+text = "Siguiente  ›"
+custom_minimum_size = Vector2(118, 36)
+tooltip_text = "Página siguiente (Av Pág)"
+
+[node name="Pliegue" type="Control" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_pliegue")
+
+[node name="Cubierta" type="PanelContainer" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Cubierta"
+
+[node name="Ornamento" type="Control" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Cubierta"]
+mouse_filter = 2
+script = ExtResource("4_acabado")
+pieza = 1
+
+[node name="Centro" type="CenterContainer" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Cubierta"]
+
+[node name="Frente" type="VBoxContainer" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Cubierta/Centro"]
+custom_minimum_size = Vector2(224, 0)
+theme_override_constants/separation = 15
+
+[node name="Sello" type="Control" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Cubierta/Centro/Frente"]
+custom_minimum_size = Vector2(0, 110)
+mouse_filter = 2
+script = ExtResource("4_acabado")
+pieza = 2
+
+[node name="TituloCubierta" type="Label" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Cubierta/Centro/Frente"]
+unique_name_in_owner = true
+theme_type_variation = &"TituloPortada"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Abrir" type="Button" parent="Centro/Mesa/Puesto/Libro/Tapa/Canto/Hoja/Cubierta/Centro/Frente"]
+unique_name_in_owner = true
+theme_type_variation = &"BotonLibro"
+mouse_default_cursor_shape = 2
+text = "Abrir libro"
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(146, 44)
+
+[node name="Placa" type="PanelContainer" parent="Centro/Mesa/Puesto/Libro"]
+theme_type_variation = &"Placa"
+
+[node name="Titulo" type="Label" parent="Centro/Mesa/Puesto/Libro/Placa"]
+unique_name_in_owner = true
+theme_type_variation = &"TituloPlaca"
+custom_minimum_size = Vector2(0, 26)
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Soporte" type="MarginContainer" parent="Centro/Mesa/Puesto"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(212, 0)
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Estuche" type="PanelContainer" parent="Centro/Mesa/Puesto/Soporte"]
+unique_name_in_owner = true
+theme_type_variation = &"Estuche"
+script = ExtResource("7_estuche")
+
+[node name="Interior" type="VBoxContainer" parent="Centro/Mesa/Puesto/Soporte/Estuche"]
+theme_override_constants/separation = 10
+
+[node name="Titulo" type="Label" parent="Centro/Mesa/Puesto/Soporte/Estuche/Interior"]
+theme_type_variation = &"Utiles"
+text = "Útiles de lectura"
+
+[node name="Bandeja" type="BoxContainer" parent="Centro/Mesa/Puesto/Soporte/Estuche/Interior"]
+vertical = true
+theme_override_constants/separation = 8
+
+[node name="Aviso" type="Label" parent="Centro/Mesa/Puesto/Soporte/Estuche/Interior"]
+theme_type_variation = &"AyudaLibro"
+custom_minimum_size = Vector2(0, 44)
+autowrap_mode = 3

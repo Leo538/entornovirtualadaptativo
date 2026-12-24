@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ingreso/login.gd" id="1_login"]
+[ext_resource type="Texture2D" path="res://recursos/interfaz/ver.svg" id="4_ver"]
+
+[sub_resource type="Gradient" id="Petroleo"]
+colors = PackedColorArray(0.058, 0.25, 0.29, 1, 0.012, 0.096, 0.14, 1)
+
+[sub_resource type="GradientTexture2D" id="Fondo"]
+gradient = SubResource("Petroleo")
+fill = 1
+fill_from = Vector2(0.5, 0.46)
+fill_to = Vector2(1, 0.9)
+
+[node name="Login" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_login")
+
+[node name="Fondo" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("Fondo")
+expand_mode = 1
+
+[node name="Centro" type="HBoxContainer" parent="."]
+alignment = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 20.0
+offset_right = -20.0
+
+[node name="Panel" type="PanelContainer" parent="Centro"]
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(464, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Campos" type="VBoxContainer" parent="Centro/Panel"]
+theme_override_constants/separation = 0
+
+[node name="Titulo" type="Label" parent="Centro/Panel/Campos"]
+theme_type_variation = &"Titulo"
+text = "Iniciar sesión"
+horizontal_alignment = 1
+
+[node name="Acento" parent="Centro/Panel/Campos" type="HSeparator"]
+theme_type_variation = &"Acento"
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(52, 16)
+mouse_filter = 2
+
+[node name="AntesCorreo" parent="Centro/Panel/Campos" type="Control"]
+custom_minimum_size = Vector2(0, 14)
+mouse_filter = 2
+
+[node name="Correo" parent="Centro/Panel/Campos" type="Label"]
+theme_type_variation = &"CampoTitulo"
+text = "Correo o usuario"
+
+[node name="MargenCorreo" parent="Centro/Panel/Campos" type="Control"]
+custom_minimum_size = Vector2(0, 7)
+mouse_filter = 2
+
+[node name="Usuario" parent="Centro/Panel/Campos" type="LineEdit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+placeholder_text = "Escribe tu correo o usuario"
+max_length = 254
+clear_button_enabled = true
+
+[node name="AntesClave" parent="Centro/Panel/Campos" type="Control"]
+custom_minimum_size = Vector2(0, 17)
+mouse_filter = 2
+
+[node name="Contrasena" parent="Centro/Panel/Campos" type="Label"]
+theme_type_variation = &"CampoTitulo"
+text = "Contraseña"
+
+[node name="MargenClave" parent="Centro/Panel/Campos" type="Control"]
+custom_minimum_size = Vector2(0, 7)
+mouse_filter = 2
+
+[node name="Clave" parent="Centro/Panel/Campos" type="LineEdit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+placeholder_text = "Escribe tu contraseña"
+secret = true
+max_length = 256
+right_icon = ExtResource("4_ver")
+
+[node name="VerClave" parent="Centro/Panel/Campos/Clave" type="TextureButton"]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -54
+tooltip_text = "Mostrar contraseña"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+
+[node name="MargenError" parent="Centro/Panel/Campos" type="Control"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 10)
+mouse_filter = 2
+
+[node name="Error" parent="Centro/Panel/Campos" type="Label"]
+unique_name_in_owner = true
+theme_type_variation = &"Error"
+text = ""
+visible = false
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="AntesEntrar" parent="Centro/Panel/Campos" type="Control"]
+custom_minimum_size = Vector2(0, 24)
+mouse_filter = 2
+
+[node name="Entrar" parent="Centro/Panel/Campos" type="Button"]
+unique_name_in_owner = true
+text = "Entrar"
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(0, 50)

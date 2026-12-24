@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interfaz/placa.gd" id="placa"]
+[ext_resource type="PackedScene" path="res://personaje/jugador.tscn" id="3_jugador"]
+[ext_resource type="PackedScene" path="res://interfaz/hud_archivo.tscn" id="4_hud"]
+
+[ext_resource type="PackedScene" path="res://escenas/punto_interaccion.tscn" id="5_salida"]
+
+[node name="SalaBase" type="Node2D"]
+
+[node name="Fondo" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Color" type="Panel" parent="Fondo"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"FondoSala"
+
+[node name="Salida" parent="." instance=ExtResource("5_salida")]
+position = Vector2(226, 282)
+
+[node name="Cartel" type="PanelContainer" parent="Salida"]
+script = ExtResource("placa")
+theme_type_variation = &"Zona"
+offset_left = -28.0
+offset_top = 10.0
+offset_right = 84.0
+offset_bottom = 40.0
+scale = Vector2(0.5, 0.5)
+mouse_filter = 2
+
+[node name="Texto" type="Label" parent="Salida/Cartel"]
+theme_type_variation = &"ZonaTexto"
+text = "Vestíbulo"
+horizontal_alignment = 1
+
+[node name="Camara" type="Camera2D" parent="."]
+position = Vector2(288, 162)
+zoom = Vector2(2, 2)
+
+[node name="Jugador" parent="." instance=ExtResource("3_jugador")]
+position = Vector2(282, 210)
+
+[node name="HudArchivo" parent="." instance=ExtResource("4_hud")]
