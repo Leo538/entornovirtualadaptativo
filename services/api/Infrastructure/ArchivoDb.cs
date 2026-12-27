@@ -1,0 +1,48 @@
+using Archivo.Domain.Contenido;
+using Archivo.Domain.Evaluacion;
+using Microsoft.EntityFrameworkCore;
+
+namespace Archivo.Infrastructure;
+
+public sealed class ArchivoDb(DbContextOptions<ArchivoDb> options) : DbContext(options)
+{
+    public DbSet<Lectura> Lecturas => Set<Lectura>();
+    public DbSet<Sesion> Sesiones => Set<Sesion>();
+    public DbSet<Respuesta> Respuestas => Set<Respuesta>();
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        var lectura = model.Entity<Lectura>();
+        lectura.ToTable("lecturas");
+        lectura.HasIndex(l => new { l.OrigenId, l.Version }).IsUnique();
+        lectura.HasMany(l => l.Preguntas).WithOne().HasForeignKey(p => p.LecturaId);
+
+        var pregunta = model.Entity<Pregunta>();
+        pregunta.ToTable("preguntas");
+        pregunta.HasIndex(p => new { p.LecturaId, p.OrigenId }).IsUnique();
+        pregunta.Property(p => p.Nivel).HasConversion<string>();
+        pregunta.HasMany(p => p.Opciones).WithOne().HasForeignKey(o => o.PreguntaId);
+        model.Entity<Opcion>().ToTable("opciones").HasKey(o => new { o.PreguntaId, o.Codigo });
+
+        var sesion = model.Entity<Sesion>();
+        sesion.ToTable("sesiones");
+        sesion.HasIndex(s => new { s.EstudianteId, s.LecturaId }).IsUnique();
+        sesion.HasOne(s => s.Lectura).WithMany().HasForeignKey(s => s.LecturaId).OnDelete(DeleteBehavior.Restrict);
+        sesion.HasMany(s => s.Asignaciones).WithOne().HasForeignKey(a => a.SesionId);
+
+        var asignacion = model.Entity<Asignacion>();
+        asignacion.ToTable("asignaciones");
+        asignacion.HasKey(a => new { a.SesionId, a.PreguntaId });
+        asignacion.HasIndex(a => new { a.SesionId, a.Orden }).IsUnique();
+        asignacion.HasOne(a => a.Pregunta).WithMany().HasForeignKey(a => a.PreguntaId).OnDelete(DeleteBehavior.Restrict);
+        asignacion.HasOne(a => a.Respuesta).WithOne()
+            .HasForeignKey<Respuesta>(r => new { r.SesionId, r.PreguntaId });
+
+        var respuesta = model.Entity<Respuesta>();
+        respuesta.ToTable("respuestas");
+        respuesta.HasKey(r => new { r.SesionId, r.PreguntaId });
+        respuesta.HasIndex(r => new { r.SesionId, r.EnvioId }).IsUnique();
+        respuesta.HasOne<Opcion>().WithMany().HasForeignKey(r => new { r.PreguntaId, r.Codigo })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

@@ -1,0 +1,131 @@
+# Lecturas y actividades
+
+## Arranque local
+
+Se necesita Docker Desktop con contenedores Linux y Docker Compose. Los
+comandos de PowerShell parten de la raíz del repositorio. El SDK de
+.NET 10 se ejecuta dentro de Docker.
+
+```powershell
+Set-Location .\services\api
+.\Preparar.ps1
+docker compose up -d --wait postgres
+docker compose build api
+docker compose run --rm api migrar
+docker compose run --rm api importar /datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json
+docker compose up -d api
+Get-Content .env | Select-String '^ALUMNO'
+```
+
+`Preparar.ps1` crea `.env` con claves aleatorias solo si falta y descarga
+[el catálogo de main](https://github.com/Papuxking/virtual-world-reading-ai-backend/blob/main/LECTURAS_TIPOLOGIAS_TEXTUALES.json)
+si no hay una copia. Ambos archivos se excluyen de Git y de la imagen.
+También puedes colocar una copia en
+`services/api/datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json`. Para actualizarla
+usa `.\Preparar.ps1 -ActualizarCatalogo` y vuelve a ejecutar la importación.
+
+La base de datos escucha en `127.0.0.1:55432` y la API en
+`http://127.0.0.1:5180`. Comprueba [salud](http://127.0.0.1:5180/salud)
+y [OpenAPI](http://127.0.0.1:5180/openapi/v1.json). Para detener el
+entorno usa `docker compose down`. El volumen conserva los datos.
+En los siguientes arranques basta con `docker compose up -d` si el
+código, el contenido y el esquema no han cambiado. Conserva `.env`
+mientras uses el mismo volumen.
+
+## Verificación con F5
+
+Abre `apps/estudiante/project.godot` con Godot 4.8. El cliente usa
+`http://127.0.0.1:5180/api` por defecto. Para otro entorno, define
+`$env:EVA_API_URL` con la URL completa, incluido `/api`, antes de
+iniciar el editor. También admite el ajuste de proyecto `archivo/api_url`.
+La variable de entorno tiene prioridad.
+
+1. Pulsa F5. Usa `alumno10` o `alumno11`, también válidos con el sufijo
+   `@test.com`. Sus claves son `ALUMNO10_PASSWORD` y `ALUMNO11_PASSWORD`
+   de `.env`. El acceso de desarrollo se ofrece únicamente en Development.
+2. Si falta el perfil local, elige personaje y responde la encuesta. Con
+   WASD o las flechas, camina hacia el patio y ve al oeste. Pulsa E en
+   Lecturas y luego en el atril central.
+3. Abre el libro y pulsa **Actividades**. Selecciona una opción. Puedes
+   volver al libro sin perder la selección ni la página. Confirma y
+   revisa la justificación. Cierra el juego con F8.
+4. Repite el recorrido con la misma cuenta. Debe aparecer la pregunta
+   inferencial al entrar en **Actividades**. La otra cuenta conserva su
+   propio avance. Al completar la pregunta crítica se habilita el resumen.
+5. Para probar un corte antes de confirmar, ejecuta `docker compose stop api`.
+   Confirma una opción, espera el aviso, usa `docker compose start api`
+   y pulsa **Reenviar respuesta**. El cliente conserva la opción y el
+   identificador del envío. Si recreas el contenedor, vuelve a iniciar
+   sesión para obtener un token nuevo.
+
+## Importación y reglas
+
+El comando `importar` procesa exclusivamente la lectura 20. Conserva cinco
+párrafos y la referencia final en campos separados. Convierte `activites`
+en preguntas y presenta el nivel `Critico` como «Crítico». Cada revisión
+se identifica con el ID de origen y el SHA-256 del contenido de esa
+lectura y su banco. Una importación idéntica no crea otra revisión.
+Una revisión nueva conserva las sesiones en curso vinculadas a su versión.
+
+Las 12 preguntas tienen cuatro opciones cada una. En esta entrega se
+asigna la primera pregunta por ID de cada nivel, en orden literal,
+inferencial y crítico. Cada sesión conserva las tres asignaciones.
+Al completar una versión, abrirla de nuevo devuelve su resumen.
+
+Para verificar la importación puedes repetir el comando y consultar las
+cantidades. Con una versión deben aparecer 1, 12 y 48.
+
+```powershell
+docker compose run --rm api importar /datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json
+docker compose exec -T postgres psql -U archivo -d archivo -c "SELECT (SELECT count(*) FROM lecturas) lecturas, (SELECT count(*) FROM preguntas) preguntas, (SELECT count(*) FROM opciones) opciones"
+```
+
+## API
+
+ASP.NET Core emite tokens Bearer protegidos mediante Data Protection. El
+cliente conserva el token en memoria. Salvo el acceso de desarrollo, las
+rutas de la tabla requieren `Authorization: Bearer <token>`. La identidad
+se obtiene del token y cada consulta de sesión incluye al propietario.
+
+| Método y ruta | Operación |
+| --- | --- |
+| `POST /api/acceso` | Autenticar con `usuario` y `clave` |
+| `GET /api/yo` | Consultar el identificador del estudiante autenticado |
+| `GET /api/lecturas/20` | Consultar la última revisión sin claves de respuesta |
+| `POST /api/lecturas/20/sesion` | Iniciar o recuperar lectura, pendientes y recibos |
+| `GET /api/lecturas/20/sesion` | Consultar la sesión activa, con 404 si no hay ninguna |
+| `GET /api/sesiones/{id}` | Consultar una sesión propia, incluso terminada |
+| `POST /api/sesiones/{id}/respuestas` | Confirmar `envioId` (UUID), `preguntaId` de origen y `codigo` de opción |
+
+La respuesta se confirma en una transacción de PostgreSQL que bloquea
+la fila de la sesión. Un reintento idéntico devuelve el recibo guardado.
+Reutilizar el identificador con otros datos o intentar responder otra
+vez la misma pregunta devuelve 409. Una opción ajena devuelve 400.
+Una sesión ajena se trata como inexistente (404).
+
+## Pruebas y desarrollo
+
+```powershell
+docker compose --profile pruebas run --rm --build pruebas
+```
+
+Las pruebas unitarias verifican el orden, las opciones y los reintentos.
+La integración crea un esquema temporal en el PostgreSQL de Compose, aplica
+la migración, importa dos veces, contrasta los datos con la fuente, prueba
+dos cuentas y envíos concurrentes y elimina solo ese esquema al terminar.
+Sin `EVA_TEST_POSTGRES` la ejecución local de `dotnet test` omite la prueba
+de integración. Compose entrega esa variable al contenedor de pruebas.
+
+Con el SDK de .NET 10 local, para comprobar las migraciones desde
+`services/api` usa los siguientes comandos.
+
+```powershell
+dotnet tool restore
+dotnet build Archivo.slnx
+dotnet ef migrations has-pending-model-changes --project Infrastructure --startup-project Api
+```
+
+El dominio define el contenido y la evaluación. Application transforma la
+fuente y construye las respuestas públicas. Infrastructure implementa los
+repositorios y las migraciones con EF Core y Npgsql. Api configura los
+endpoints, la autenticación y la inyección de dependencias.

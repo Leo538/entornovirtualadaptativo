@@ -9,6 +9,16 @@ var tipologia: String
 var paginas: PackedStringArray
 
 
+static func desde_api(datos: Dictionary) -> LecturaCatalogo:
+	var lectura := LecturaCatalogo.new()
+	lectura.titulo = datos["titulo"]
+	lectura.tipologia = datos["tipologia"]
+	var bloques: Array = datos["parrafos"].duplicate()
+	bloques.append(datos["referencia"])
+	lectura.paginas = _paginar(bloques)
+	return lectura
+
+
 static func cargar(catalogo: JSON) -> Array[LecturaCatalogo]:
 	var lecturas: Array[LecturaCatalogo] = []
 	if catalogo == null or not catalogo.data is Dictionary:

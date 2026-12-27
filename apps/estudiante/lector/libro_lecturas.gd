@@ -3,6 +3,7 @@ extends Control
 ## El atril proporciona la lectura. La sala conserva la navegación y el control del jugador.
 
 signal cierre_solicitado
+signal actividades_solicitadas
 
 const Marcas = preload("marcas_lectura.gd")
 const Hoja = preload("hoja_lectura.gd")
@@ -37,6 +38,7 @@ func _ready() -> void:
 	anterior.pressed.connect(_pasar.bind(-1))
 	siguiente.pressed.connect(_pasar.bind(1))
 	cerrar.pressed.connect(cierre_solicitado.emit)
+	%Actividades.pressed.connect(actividades_solicitadas.emit)
 	%Abrir.pressed.connect(_abrir_cubierta)
 	estuche.herramienta_elegida.connect(_elegir)
 	texto.seleccion_confirmada.connect(_aplicar_marca)
@@ -60,6 +62,11 @@ func abrir(lectura: LecturaCatalogo) -> void:
 	_mostrar_cubierta()
 
 
+func habilitar_actividades(completada: bool) -> void:
+	%Actividades.text = "Resultados" if completada else "Actividades"
+	%Actividades.show()
+
+
 func _ajustar() -> void:
 	var compacto := size.x < ANCHO_ESTUCHE_LATERAL
 	%Puesto.vertical = compacto
@@ -70,6 +77,7 @@ func _ajustar() -> void:
 
 
 func _mostrar_cubierta() -> void:
+	%Actividades.disabled = true
 	%Margenes.hide()
 	estuche.hide()
 	cubierta.scale = Vector2.ONE
@@ -99,6 +107,7 @@ func _abrir_cubierta() -> void:
 
 
 func _terminar_apertura() -> void:
+	%Actividades.disabled = false
 	cubierta.hide()
 	estuche.modulate.a = 1.0
 	if siguiente.disabled:

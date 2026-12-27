@@ -6,6 +6,7 @@ signal cierre_solicitado
 var caso: CatalogoCasos.Caso
 var modalidad: EjercicioEvidencia.Modalidad
 
+@onready var recorrido: RecorridoLectura = %RecorridoLectura
 @onready var libro: LibroLecturas = %LibroLecturas
 @onready var actividad: ActividadEvidencia = %ActividadEvidencia
 
@@ -44,8 +45,19 @@ func accion_consulta() -> String:
 			return "E · Consultar al tutor"
 
 
+func configurar_atril(cliente: ClienteLecturas, estudiante_id: String) -> void:
+	libro.ruta_marcas = "user://marcas_%s.cfg" % estudiante_id.validate_filename()
+	recorrido.configurar(cliente, libro, actividad)
+	recorrido.vista_solicitada.connect(_mostrar_vista)
+	recorrido.cierre_solicitado.connect(cierre_solicitado.emit)
+	actividad.cuestionario.resultado_mostrado.connect(_enfocar_resultado)
+
+
 func abrir_documento(lectura: LecturaCatalogo) -> void:
 	%Expediente.show()
+	if recorrido.configurado():
+		recorrido.iniciar()
+		return
 	_mostrar_vista(libro)
 	libro.abrir(lectura)
 
@@ -82,6 +94,8 @@ func mostrar_aviso(accion: String) -> void:
 
 
 func mostrar_expediente(abierto: bool, practicar: bool = false, consultar: bool = false) -> void:
+	if not abierto:
+		recorrido.cancelar()
 	%Expediente.visible = abierto
 	if abierto:
 		if practicar:
@@ -103,6 +117,7 @@ func _mostrar_vista(vista: Control) -> void:
 	%Panel.visible = vista == %Panel
 	actividad.visible = vista == actividad
 	libro.visible = vista == libro
+	recorrido.visible = vista == recorrido
 	%Desplazamiento.scroll_vertical = 0
 
 
