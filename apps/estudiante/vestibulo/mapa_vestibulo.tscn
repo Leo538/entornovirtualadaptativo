@@ -1,0 +1,148 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://escenas/luz_calida.tscn" id="luz"]
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/pavimento.png" id="suelo"]
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/galerias.png" id="galerias"]
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/jardinera.png" id="jardinera"]
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/florero.png" id="florero"]
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/banco.png" id="banco"]
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/panel.png" id="panel"]
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/frente.png" id="frente"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/recepcion.png" id="recepcion"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/bitacora.png" id="bitacora"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/planta.png" id="planta"]
+[ext_resource type="PackedScene" path="res://interfaz/rotulo_zona.tscn" id="rotulo"]
+[ext_resource type="PackedScene" path="res://vestibulo/colisiones_patio.tscn" id="colisiones"]
+
+[node name="MapaVestibulo" type="Node2D"]
+texture_filter = 1
+
+[node name="Suelo" type="Sprite2D" parent="."]
+scale = Vector2(3.2, 3.2)
+texture = ExtResource("suelo")
+centered = false
+
+[node name="Galerias" type="Sprite2D" parent="."]
+scale = Vector2(3.2, 3.2)
+texture = ExtResource("galerias")
+centered = false
+
+[node name="Mobiliario" type="Node2D" parent="."]
+scale = Vector2(3.2, 3.2)
+
+[node name="Jardinera" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(240, 114)
+texture = ExtResource("jardinera")
+centered = false
+
+[node name="Recepcion" type="Node2D" parent="Mobiliario"]
+position = Vector2(170, 298)
+scale = Vector2(0.74, 0.74)
+
+[node name="Imagen" type="Sprite2D" parent="Mobiliario/Recepcion"]
+texture = ExtResource("recepcion")
+centered = false
+
+[node name="Frente" type="Sprite2D" parent="Mobiliario/Recepcion"]
+position = Vector2(11, 103)
+texture = ExtResource("frente")
+centered = false
+
+[node name="Bitacora" type="Node2D" parent="Mobiliario"]
+position = Vector2(416, 302)
+scale = Vector2(0.75, 0.75)
+
+[node name="Panel" type="Sprite2D" parent="Mobiliario/Bitacora"]
+texture = ExtResource("panel")
+centered = false
+
+[node name="Escritorio" type="Sprite2D" parent="Mobiliario/Bitacora"]
+position = Vector2(28, 13)
+scale = Vector2(1.12, 1.12)
+texture = ExtResource("bitacora")
+centered = false
+
+[node name="LuzRecepcion" parent="Mobiliario" instance=ExtResource("luz")]
+position = Vector2(263, 348)
+scale = Vector2(0.95, 0.95)
+
+[node name="LuzBitacora" parent="Mobiliario" instance=ExtResource("luz")]
+position = Vector2(489, 344)
+scale = Vector2(0.92, 0.9)
+
+[node name="PlacaRecepcion" parent="Mobiliario" instance=ExtResource("rotulo")]
+position = Vector2(234, 378)
+texto = "Recepción"
+
+[node name="PlacaBitacora" parent="Mobiliario" instance=ExtResource("rotulo")]
+position = Vector2(481, 378)
+texto = "Bitácora"
+
+[node name="BancoOeste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(86, 256)
+texture = ExtResource("banco")
+
+[node name="BancoEste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(634, 256)
+texture = ExtResource("banco")
+flip_h = true
+
+[node name="FloresOeste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(206, 153)
+texture = ExtResource("florero")
+scale = Vector2(0.92, 0.92)
+
+[node name="FloresEste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(514, 153)
+texture = ExtResource("florero")
+scale = Vector2(0.92, 0.92)
+flip_h = true
+
+[node name="FloresEntradaOeste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(189, 391)
+texture = ExtResource("florero")
+scale = Vector2(0.84, 0.84)
+
+[node name="FloresEntradaEste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(531, 391)
+texture = ExtResource("florero")
+scale = Vector2(0.84, 0.84)
+flip_h = true
+
+[node name="HelechoNoroeste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(186, 83)
+texture = ExtResource("planta")
+scale = Vector2(0.96, 0.96)
+
+[node name="HelechoNoreste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(534, 83)
+texture = ExtResource("planta")
+scale = Vector2(0.96, 0.96)
+flip_h = true
+
+[node name="HelechoOeste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(192, 258)
+texture = ExtResource("planta")
+scale = Vector2(0.96, 0.96)
+flip_h = true
+
+[node name="HelechoEste" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(528, 258)
+texture = ExtResource("planta")
+scale = Vector2(0.96, 0.96)
+
+[node name="HelechoRecepcion" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(312, 305)
+texture = ExtResource("planta")
+scale = Vector2(0.78, 0.78)
+
+[node name="HelechoBitacora" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(408, 305)
+texture = ExtResource("planta")
+scale = Vector2(0.78, 0.78)
+flip_h = true
+
+[node name="Colisiones" parent="." instance=ExtResource("colisiones")]
+
+[node name="Entrada" type="Marker2D" parent="."]
+position = Vector2(1152, 1280)

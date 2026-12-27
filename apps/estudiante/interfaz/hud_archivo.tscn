@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interfaz/hud_archivo.gd" id="1_hud"]
+
+[ext_resource type="PackedScene" path="res://actividades/actividad_evidencia.tscn" id="2_actividad"]
+
+[ext_resource type="Texture2D" path="res://recursos/interfaz/expediente.svg" id="3_expediente"]
+
+[ext_resource type="PackedScene" path="res://lector/libro_lecturas.tscn" id="4_libro"]
+
+[node name="HudArchivo" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Bordes" parent="." type="MarginContainer"]
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 14
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Columna" parent="Bordes" type="VBoxContainer"]
+theme_override_constants/separation = 0
+mouse_filter = 2
+
+[node name="Espacio" parent="Bordes/Columna" type="Control"]
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Aviso" parent="Bordes/Columna" type="PanelContainer"]
+unique_name_in_owner = true
+theme_type_variation = &"Hud"
+visible = false
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(255, 44)
+
+[node name="Accion" parent="Bordes/Columna/Aviso" type="Label"]
+unique_name_in_owner = true
+theme_type_variation = &"TextoHud"
+text = "E · Abrir expediente"
+horizontal_alignment = 1
+
+[node name="Expediente" parent="." type="CanvasLayer"]
+unique_name_in_owner = true
+layer = 21
+visible = false
+
+[node name="Oscurecer" parent="Expediente" type="Panel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"SombraVisor"
+mouse_filter = 0
+
+[node name="Desplazamiento" parent="Expediente" type="ScrollContainer"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+horizontal_scroll_mode = 3
+follow_focus = true
+
+[node name="Centro" type="HBoxContainer" parent="Expediente/Desplazamiento"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+
+[node name="Panel" parent="Expediente/Desplazamiento/Centro" type="PanelContainer"]
+unique_name_in_owner = true
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(676, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Contenido" parent="Expediente/Desplazamiento/Centro/Panel" type="VBoxContainer"]
+theme_override_constants/separation = 12
+
+[node name="Cabecera" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="HBoxContainer"]
+theme_override_constants/separation = 10
+
+[node name="Icono" parent="Expediente/Desplazamiento/Centro/Panel/Contenido/Cabecera" type="TextureRect"]
+custom_minimum_size = Vector2(24, 24)
+texture = ExtResource("3_expediente")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Categoria" parent="Expediente/Desplazamiento/Centro/Panel/Contenido/Cabecera" type="Label"]
+size_flags_horizontal = 3
+autowrap_mode = 3
+unique_name_in_owner = true
+theme_type_variation = &"Dorado"
+text = "EXPEDIENTE  ·  LECTURA INICIAL"
+
+[node name="Titulo" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="Label"]
+unique_name_in_owner = true
+theme_type_variation = &"Titulo"
+text = ""
+autowrap_mode = 3
+
+[node name="Separador" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="HSeparator"]
+
+[node name="Texto" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="Label"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 3
+theme_type_variation = &"Lectura"
+
+[node name="Recuadro" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="PanelContainer"]
+unique_name_in_owner = true
+theme_type_variation = &"Aviso"
+
+[node name="Apoyo" parent="Expediente/Desplazamiento/Centro/Panel/Contenido/Recuadro" type="Label"]
+unique_name_in_owner = true
+theme_type_variation = &"Ayuda"
+text = ""
+autowrap_mode = 3
+
+[node name="Acciones" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="HBoxContainer"]
+theme_override_constants/separation = 12
+
+[node name="Cerrar" parent="Expediente/Desplazamiento/Centro/Panel/Contenido/Acciones" type="Button"]
+unique_name_in_owner = true
+theme_type_variation = &"Alternativa"
+size_flags_horizontal = 3
+text = "Volver a la sala"
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+
+[node name="IrActividad" parent="Expediente/Desplazamiento/Centro/Panel/Contenido/Acciones" type="Button"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Ir a la actividad"
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+
+[node name="ActividadEvidencia" parent="Expediente/Desplazamiento/Centro" instance=ExtResource("2_actividad")]
+unique_name_in_owner = true
+visible = false
+
+[node name="LibroLecturas" parent="Expediente/Desplazamiento/Centro" instance=ExtResource("4_libro")]
+unique_name_in_owner = true
+visible = false

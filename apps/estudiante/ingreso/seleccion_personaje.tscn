@@ -1,0 +1,201 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ingreso/seleccion_personaje.gd" id="1_pantalla"]
+
+[ext_resource type="PackedScene" path="res://interfaz/fondo_ingreso.tscn" id="2_fondo"]
+
+[ext_resource type="Texture2D" path="res://recursos/personajes/hombre.png" id="3_hombre"]
+
+[ext_resource type="Texture2D" path="res://recursos/personajes/mujer.png" id="4_mujer"]
+
+[ext_resource type="Texture2D" path="res://recursos/interfaz/elegido.svg" id="5_elegido"]
+
+[sub_resource type="ButtonGroup" id="Personajes"]
+
+[sub_resource type="AtlasTexture" id="Vista_hombre"]
+atlas = ExtResource("3_hombre")
+region = Rect2(0, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="Vista_mujer"]
+atlas = ExtResource("4_mujer")
+region = Rect2(0, 0, 32, 48)
+
+[node name="SeleccionPersonaje" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_pantalla")
+
+[node name="FondoIngreso" parent="." instance=ExtResource("2_fondo")]
+
+[node name="Desplazamiento" parent="." type="ScrollContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 16.0
+offset_top = 70.0
+offset_right = -16.0
+offset_bottom = -16.0
+follow_focus = true
+horizontal_scroll_mode = 3
+
+[node name="Centro" parent="Desplazamiento" type="HBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+
+[node name="Panel" parent="Desplazamiento/Centro" type="PanelContainer"]
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(582, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Contenido" parent="Desplazamiento/Centro/Panel" type="VBoxContainer"]
+theme_override_constants/separation = 0
+
+[node name="Paso" parent="Desplazamiento/Centro/Panel/Contenido" type="Label"]
+theme_type_variation = &"Dorado"
+text = "PERFIL  ·  1 DE 2"
+
+[node name="Intro" parent="Desplazamiento/Centro/Panel/Contenido" type="Control"]
+custom_minimum_size = Vector2(0, 4)
+mouse_filter = 2
+
+[node name="Titulo" parent="Desplazamiento/Centro/Panel/Contenido" type="Label"]
+theme_type_variation = &"Titulo"
+autowrap_mode = 3
+text = "Elige tu personaje"
+
+[node name="Resumen" parent="Desplazamiento/Centro/Panel/Contenido" type="Label"]
+theme_type_variation = &"Ayuda"
+autowrap_mode = 3
+text = "Así te verás en el Archivo de Ingeniería."
+
+[node name="EspacioTarjetas" parent="Desplazamiento/Centro/Panel/Contenido" type="Control"]
+custom_minimum_size = Vector2(0, 23)
+mouse_filter = 2
+
+[node name="Opciones" parent="Desplazamiento/Centro/Panel/Contenido" type="HBoxContainer"]
+theme_override_constants/separation = 18
+
+[node name="Hombre" parent="Desplazamiento/Centro/Panel/Contenido/Opciones" type="Button"]
+unique_name_in_owner = true
+theme_type_variation = &"Alternativa"
+text = ""
+custom_minimum_size = Vector2(0, 222)
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("Personajes")
+mouse_default_cursor_shape = 2
+
+[node name="Centro" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Hombre" type="CenterContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Vista" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Hombre/Centro" type="VBoxContainer"]
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="Imagen" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Hombre/Centro/Vista" type="TextureRect"]
+custom_minimum_size = Vector2(100, 150)
+texture = SubResource("Vista_hombre")
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Nombre" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Hombre/Centro/Vista" type="Label"]
+theme_type_variation = &"TextoHud"
+text = "Hombre"
+horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="Elegido" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Hombre" type="TextureRect"]
+custom_minimum_size = Vector2(26, 26)
+texture = ExtResource("5_elegido")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -41.0
+offset_right = -15.0
+offset_top = 14.0
+offset_bottom = 40.0
+
+[node name="Mujer" parent="Desplazamiento/Centro/Panel/Contenido/Opciones" type="Button"]
+unique_name_in_owner = true
+theme_type_variation = &"Alternativa"
+text = ""
+custom_minimum_size = Vector2(0, 222)
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("Personajes")
+mouse_default_cursor_shape = 2
+
+[node name="Centro" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Mujer" type="CenterContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Vista" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Mujer/Centro" type="VBoxContainer"]
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="Imagen" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Mujer/Centro/Vista" type="TextureRect"]
+custom_minimum_size = Vector2(100, 150)
+texture = SubResource("Vista_mujer")
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Nombre" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Mujer/Centro/Vista" type="Label"]
+theme_type_variation = &"TextoHud"
+text = "Mujer"
+horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="Elegido" parent="Desplazamiento/Centro/Panel/Contenido/Opciones/Mujer" type="TextureRect"]
+custom_minimum_size = Vector2(26, 26)
+texture = ExtResource("5_elegido")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -41.0
+offset_right = -15.0
+offset_top = 14.0
+offset_bottom = 40.0
+
+[node name="AntesError" parent="Desplazamiento/Centro/Panel/Contenido" type="Control"]
+custom_minimum_size = Vector2(0, 3)
+mouse_filter = 2
+
+[node name="Error" parent="Desplazamiento/Centro/Panel/Contenido" type="Label"]
+unique_name_in_owner = true
+theme_type_variation = &"Error"
+autowrap_mode = 3
+text = ""
+custom_minimum_size = Vector2(0, 32)
+vertical_alignment = 1
+
+[node name="Continuar" parent="Desplazamiento/Centro/Panel/Contenido" type="Button"]
+unique_name_in_owner = true
+text = "Continuar"
+custom_minimum_size = Vector2(0, 48)

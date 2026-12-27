@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://bo4t7p4noyl6v"]
+
+[ext_resource type="PackedScene" path="res://escenas/sala_base.tscn" id="1_sala"]
+[ext_resource type="Script" uid="uid://6hs1cgoh6egw" path="res://escenas/biblioteca.gd" id="2_biblioteca"]
+[ext_resource type="PackedScene" path="res://escenas/mapa_biblioteca.tscn" id="3_mapa"]
+[ext_resource type="JSON" path="res://lector/lecturas.json" id="4_lecturas"]
+
+[node name="Biblioteca" node_paths=PackedStringArray("mapa", "atril", "puesto_consulta") unique_id=1783684210 instance=ExtResource("1_sala")]
+script = ExtResource("2_biblioteca")
+mapa = NodePath("MapaBiblioteca")
+atril = NodePath("MapaBiblioteca/Interacciones/Atril")
+catalogo_atril = ExtResource("4_lecturas")
+puesto_consulta = NodePath("MapaBiblioteca/Interacciones/Mesa")
+
+[node name="MapaBiblioteca" parent="." index="1" instance=ExtResource("3_mapa")]

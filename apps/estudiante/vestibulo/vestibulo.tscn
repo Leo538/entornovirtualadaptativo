@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vestibulo/vestibulo.gd" id="1_vestibulo"]
+[ext_resource type="PackedScene" path="res://vestibulo/mapa_vestibulo.tscn" id="2_mapa"]
+[ext_resource type="PackedScene" path="res://vestibulo/puerta.tscn" id="3_puerta"]
+[ext_resource type="PackedScene" path="res://personaje/jugador.tscn" id="4_jugador"]
+[ext_resource type="PackedScene" path="res://vestibulo/indicador_acceso.tscn" id="5_indicador"]
+
+[ext_resource type="Script" path="res://vestibulo/accesos.gd" id="6_accesos"]
+
+[node name="Vestibulo" type="Node2D"]
+script = ExtResource("1_vestibulo")
+
+[node name="Fondo" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Color" type="Panel" parent="Fondo"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"FondoSala"
+
+[node name="MapaVestibulo" parent="." instance=ExtResource("2_mapa")]
+
+[node name="Accesos" type="Node2D" parent="."]
+script = ExtResource("6_accesos")
+
+[node name="Lecturas" parent="Accesos" instance=ExtResource("3_puerta")]
+position = Vector2(288, 592)
+destino = &"lecturas"
+
+[node name="Taller" parent="Accesos" instance=ExtResource("3_puerta")]
+position = Vector2(1152, 256)
+destino = &"taller"
+
+[node name="CasosIntegrados" parent="Accesos" instance=ExtResource("3_puerta")]
+position = Vector2(2016, 592)
+destino = &"casos_integrados"
+
+[node name="Jugador" parent="." instance=ExtResource("4_jugador")]
+position = Vector2(1152, 1280)
+scale = Vector2(3.2, 3.2)
+velocidad = 339.2
+
+[node name="Camara" type="Camera2D" parent="Jugador"]
+position = Vector2(0, -26)
+zoom = Vector2(0.75, 0.75)
+position_smoothing_enabled = true
+position_smoothing_speed = 9.0
+limit_left = 0
+limit_top = 0
+limit_right = 2304
+limit_bottom = 1408
+
+[node name="IndicadorAcceso" parent="." instance=ExtResource("5_indicador")]

@@ -1,0 +1,110 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/muros.png" id="muros"]
+[ext_resource type="Texture2D" path="res://recursos/practica/reloj.png" id="reloj"]
+[ext_resource type="Texture2D" path="res://recursos/biblioteca/planta.png" id="planta"]
+
+[sub_resource type="RectangleShape2D" id="Fondo"]
+size = Vector2(560, 81)
+
+[sub_resource type="RectangleShape2D" id="Costado"]
+size = Vector2(14, 240)
+
+[sub_resource type="RectangleShape2D" id="Frente"]
+size = Vector2(560, 16)
+
+[sub_resource type="RectangleShape2D" id="Estante"]
+size = Vector2(110, 46)
+
+[sub_resource type="RectangleShape2D" id="Maceta"]
+size = Vector2(17, 11)
+
+[node name="MapaPractica" type="Node2D"]
+texture_filter = 1
+
+[node name="Paredes" type="StaticBody2D" parent="."]
+
+[node name="Muro" type="Sprite2D" parent="Paredes"]
+texture = ExtResource("muros")
+centered = false
+
+[node name="Reloj" type="Sprite2D" parent="Paredes"]
+texture = ExtResource("reloj")
+position = Vector2(280, 34)
+
+[node name="Fondo" type="CollisionShape2D" parent="Paredes"]
+position = Vector2(280, 40.5)
+shape = SubResource("Fondo")
+
+[node name="Izquierda" type="CollisionShape2D" parent="Paredes"]
+position = Vector2(7, 200)
+shape = SubResource("Costado")
+
+[node name="Derecha" type="CollisionShape2D" parent="Paredes"]
+position = Vector2(553, 200)
+shape = SubResource("Costado")
+
+[node name="Frente" type="CollisionShape2D" parent="Paredes"]
+position = Vector2(280, 312)
+shape = SubResource("Frente")
+
+[node name="Mobiliario" type="StaticBody2D" parent="."]
+
+[node name="EstanteIzquierdo" type="CollisionShape2D" parent="Mobiliario"]
+position = Vector2(116, 268)
+shape = SubResource("Estante")
+
+[node name="EstanteDerecho" type="CollisionShape2D" parent="Mobiliario"]
+position = Vector2(439, 268)
+shape = SubResource("Estante")
+
+[node name="Planta1" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(36, 95)
+texture = ExtResource("planta")
+
+[node name="Maceta1" type="CollisionShape2D" parent="Mobiliario"]
+position = Vector2(36, 105)
+shape = SubResource("Maceta")
+
+[node name="Planta2" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(523, 95)
+texture = ExtResource("planta")
+flip_h = true
+
+[node name="Maceta2" type="CollisionShape2D" parent="Mobiliario"]
+position = Vector2(523, 105)
+shape = SubResource("Maceta")
+
+[node name="Planta3" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(43, 255)
+texture = ExtResource("planta")
+
+[node name="Maceta3" type="CollisionShape2D" parent="Mobiliario"]
+position = Vector2(43, 265)
+shape = SubResource("Maceta")
+
+[node name="Planta4" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(190, 255)
+texture = ExtResource("planta")
+flip_h = true
+
+[node name="Maceta4" type="CollisionShape2D" parent="Mobiliario"]
+position = Vector2(190, 265)
+shape = SubResource("Maceta")
+
+[node name="Planta5" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(365, 255)
+texture = ExtResource("planta")
+
+[node name="Maceta5" type="CollisionShape2D" parent="Mobiliario"]
+position = Vector2(365, 265)
+shape = SubResource("Maceta")
+
+[node name="Planta6" type="Sprite2D" parent="Mobiliario"]
+position = Vector2(514, 255)
+texture = ExtResource("planta")
+flip_h = true
+
+[node name="Maceta6" type="CollisionShape2D" parent="Mobiliario"]
+position = Vector2(514, 265)
+shape = SubResource("Maceta")

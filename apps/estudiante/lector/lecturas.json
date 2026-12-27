@@ -1,0 +1,14 @@
+{
+  "readings": [
+    {
+      "title": "Dos reservas para un turno",
+      "typology": "Narrativo",
+      "text": [
+        "A las nueve de la mañana, Ana abrió la agenda del laboratorio para reservar el único puesto disponible. Su compañero Luis consultó la misma agenda desde otro equipo. Los dos vieron el mismo turno marcado como libre.",
+        "Ana pulsó el botón de reserva. La confirmación tardó unos segundos en aparecer. Durante ese intervalo, Luis también pulsó el botón. A cada uno le llegó un mensaje con el mismo horario y el mismo número de puesto.",
+        "Cuando llegaron al laboratorio, la encargada tenía dos comprobantes para un solo puesto. Abrió la agenda y encontró ambas reservas. Habían quedado registradas en el mismo minuto.",
+        "La encargada guardó los comprobantes junto al historial de la agenda. Después hizo una reserva de prueba desde un solo equipo. La confirmación apareció con normalidad. Anotó ambas observaciones para que el equipo revisara qué ocurría cuando dos personas reservaban al mismo tiempo."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://escenas/luz_calida.tscn" id="luz"]
+[ext_resource type="PackedScene" path="res://escenas/sala_base.tscn" id="sala"]
+[ext_resource type="Script" path="res://escenas/biblioteca.gd" id="biblioteca"]
+[ext_resource type="PackedScene" path="res://escenas/mapa_practica.tscn" id="mapa"]
+[ext_resource type="PackedScene" path="res://escenas/punto_interaccion.tscn" id="punto"]
+[ext_resource type="PackedScene" path="res://interfaz/rotulo_zona.tscn" id="rotulo"]
+[ext_resource type="Texture2D" path="res://recursos/interiores/suelo_casos.png" id="suelo"]
+[ext_resource type="Texture2D" path="res://recursos/interiores/consulta_expediente.png" id="expediente"]
+[ext_resource type="Texture2D" path="res://recursos/interiores/consulta_registro.png" id="registro"]
+[ext_resource type="Texture2D" path="res://recursos/interiores/comparar.png" id="mesa"]
+[ext_resource type="Texture2D" path="res://recursos/interiores/ventanal.png" id="ventanal"]
+[ext_resource type="Texture2D" path="res://recursos/practica/fichero.png" id="fichero"]
+
+[sub_resource type="RectangleShape2D" id="ConsultaExpediente"]
+size = Vector2(92, 46)
+
+[sub_resource type="RectangleShape2D" id="ConsultaRegistro"]
+size = Vector2(92, 46)
+
+[sub_resource type="RectangleShape2D" id="MesaComparacion"]
+size = Vector2(134, 60)
+
+[node name="CasosIntegrados" node_paths=PackedStringArray("mapa", "estacion_actividad", "puesto_consulta") instance=ExtResource("sala")]
+script = ExtResource("biblioteca")
+mapa = NodePath("MapaPractica")
+modalidad = 2
+estacion_actividad = NodePath("MapaPractica/Interacciones/Actividad")
+puesto_consulta = NodePath("MapaPractica/Interacciones/Registro")
+
+[node name="MapaPractica" parent="." index="1" instance=ExtResource("mapa")]
+
+[node name="Suelo" type="Sprite2D" parent="MapaPractica" index="0"]
+texture = ExtResource("suelo")
+centered = false
+
+[node name="PuntoDeEntrada" type="Marker2D" parent="MapaPractica"]
+position = Vector2(280, 240)
+
+[node name="Puestos" type="StaticBody2D" parent="MapaPractica"]
+
+[node name="VentanaEste" type="Sprite2D" parent="MapaPractica/Puestos"]
+position = Vector2(460, 39)
+texture = ExtResource("ventanal")
+
+[node name="VentanaOeste" type="Sprite2D" parent="MapaPractica/Puestos"]
+position = Vector2(100, 39)
+texture = ExtResource("ventanal")
+
+[node name="ConsultaExpediente" type="Sprite2D" parent="MapaPractica/Puestos"]
+position = Vector2(138, 91)
+texture = ExtResource("expediente")
+
+[node name="ColisionConsultaExpediente" type="CollisionShape2D" parent="MapaPractica/Puestos"]
+position = Vector2(138, 104)
+shape = SubResource("ConsultaExpediente")
+
+[node name="ConsultaRegistro" type="Sprite2D" parent="MapaPractica/Puestos"]
+position = Vector2(422, 91)
+texture = ExtResource("registro")
+
+[node name="ColisionConsultaRegistro" type="CollisionShape2D" parent="MapaPractica/Puestos"]
+position = Vector2(422, 104)
+shape = SubResource("ConsultaRegistro")
+
+[node name="MesaComparacion" type="Sprite2D" parent="MapaPractica/Puestos"]
+position = Vector2(280, 136)
+texture = ExtResource("mesa")
+
+[node name="ColisionMesaComparacion" type="CollisionShape2D" parent="MapaPractica/Puestos"]
+position = Vector2(280, 145)
+shape = SubResource("MesaComparacion")
+
+[node name="FicheroIzquierdo" type="Sprite2D" parent="MapaPractica/Puestos"]
+position = Vector2(116, 262)
+texture = ExtResource("fichero")
+
+[node name="FicheroDerecho" type="Sprite2D" parent="MapaPractica/Puestos"]
+position = Vector2(439, 262)
+texture = ExtResource("fichero")
+
+[node name="LuzExpediente" parent="MapaPractica/Puestos" instance=ExtResource("luz")]
+position = Vector2(125, 91)
+scale = Vector2(0.84, 0.82)
+
+[node name="LuzRegistro" parent="MapaPractica/Puestos" instance=ExtResource("luz")]
+position = Vector2(435, 91)
+scale = Vector2(0.84, 0.82)
+
+[node name="LuzComparacion" parent="MapaPractica/Puestos" instance=ExtResource("luz")]
+position = Vector2(280, 130)
+scale = Vector2(1.55, 1.13)
+
+[node name="Titulo" parent="MapaPractica" instance=ExtResource("rotulo")]
+position = Vector2(280, 60)
+texto = "Casos integrados"
+
+[node name="Interacciones" type="Node2D" parent="MapaPractica"]
+
+[node name="Actividad" parent="MapaPractica/Interacciones" instance=ExtResource("punto")]
+position = Vector2(280, 183)
+tono = "Dorado"
+
+[node name="RotuloActividad" parent="MapaPractica" instance=ExtResource("rotulo")]
+position = Vector2(280, 162)
+texto = "Mesa de comparación"
+
+[node name="Expediente" parent="MapaPractica/Interacciones" instance=ExtResource("punto")]
+position = Vector2(138, 145)
+
+[node name="RotuloExpediente" parent="MapaPractica" instance=ExtResource("rotulo")]
+position = Vector2(138, 122)
+texto = "Expediente"
+
+[node name="Registro" parent="MapaPractica/Interacciones" instance=ExtResource("punto")]
+position = Vector2(422, 145)
+
+[node name="RotuloRegistro" parent="MapaPractica" instance=ExtResource("rotulo")]
+position = Vector2(422, 122)
+texto = "Registro"
+
+[node name="Salida" parent="." index="2"]
+position = Vector2(280, 281)
+
+[node name="Camara" parent="." index="3"]
+position = Vector2(280, 160)
+zoom = Vector2(2.025, 2.025)
+
+[node name="Jugador" parent="." index="4"]
+position = Vector2(280, 240)

@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interfaz/placa.gd" id="placa"]
+[ext_resource type="Script" path="res://interfaz/rotulo_zona.gd" id="1_rotulo"]
+
+[sub_resource type="RectangleShape2D" id="ZonaDePaso"]
+size = Vector2(122, 48)
+
+[node name="RotuloZona" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+texture_filter = 2
+script = ExtResource("1_rotulo")
+
+[node name="Paso" type="CollisionShape2D" parent="."]
+position = Vector2(0, 21)
+shape = SubResource("ZonaDePaso")
+
+[node name="Centro" type="CenterContainer" parent="."]
+offset_left = -60.0
+offset_top = -11.0
+offset_right = 180.0
+offset_bottom = 33.0
+scale = Vector2(0.5, 0.5)
+mouse_filter = 2
+
+[node name="Placa" type="PanelContainer" parent="Centro"]
+script = ExtResource("placa")
+theme_type_variation = &"Zona"
+mouse_filter = 2
+
+[node name="Nombre" type="Label" parent="Centro/Placa"]
+theme_type_variation = &"ZonaTexto"
+mouse_filter = 2

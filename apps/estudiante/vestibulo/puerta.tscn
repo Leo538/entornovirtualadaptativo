@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interfaz/placa.gd" id="placa"]
+[ext_resource type="Script" path="res://vestibulo/puerta.gd" id="1_puerta"]
+[ext_resource type="PackedScene" path="res://escenas/punto_interaccion.tscn" id="2_punto"]
+[ext_resource type="Texture2D" path="res://recursos/vestibulo/puerta_abierta.png" id="3_imagen"]
+
+[sub_resource type="Gradient" id="Brillo"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(0.2, 1, 0.89, 0.34, 0.03, 0.96, 0.81, 0.14, 0.0, 0.85, 0.8, 0.0)
+
+[sub_resource type="GradientTexture2D" id="Luz"]
+gradient = SubResource("Brillo")
+width = 128
+height = 96
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="CanvasItemMaterial" id="Aditivo"]
+blend_mode = 1
+
+[node name="Puerta" type="Node2D"]
+script = ExtResource("1_puerta")
+
+[node name="Imagen" type="Sprite2D" parent="."]
+position = Vector2(-128, -256)
+scale = Vector2(3.2, 3.2)
+texture_filter = 1
+texture = ExtResource("3_imagen")
+centered = false
+
+[node name="LuzDeRuta" type="Sprite2D" parent="."]
+visible = false
+material = SubResource("Aditivo")
+position = Vector2(0, -10)
+scale = Vector2(3, 3.2)
+texture = SubResource("Luz")
+
+[node name="Cartel" type="CenterContainer" parent="."]
+offset_left = -168.0
+offset_top = -239.0
+offset_right = 72.0
+offset_bottom = -203.0
+scale = Vector2(1.4, 1.4)
+mouse_filter = 2
+
+[node name="Placa" type="PanelContainer" parent="Cartel"]
+script = ExtResource("placa")
+theme_type_variation = &"Zona"
+mouse_filter = 2
+
+[node name="Nombre" type="Label" parent="Cartel/Placa"]
+theme_type_variation = &"ZonaTexto"
+mouse_filter = 2
+
+[node name="PuntoInteraccion" parent="." instance=ExtResource("2_punto")]
+position = Vector2(0, 48)
+scale = Vector2(3.2, 3.2)
+
+[node name="Retorno" type="Marker2D" parent="."]
+position = Vector2(0, 160)
