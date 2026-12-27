@@ -41,24 +41,31 @@ public sealed class Repositorio(ArchivoDb db) : IContenidos, ISesiones
         DelEstudiante(estudiante).SingleOrDefaultAsync(s => s.Id == id, ct);
 
     public Task<Sesion?> Activa(string estudiante, int lecturaId, CancellationToken ct) =>
-        DelEstudiante(estudiante).Where(s => s.Lectura.OrigenId == lecturaId && s.TerminadaEn == null)
+        DelEstudiante(estudiante)
+            .Where(s => s.Tipo == TipoSesion.Practica && s.Lectura.OrigenId == lecturaId && s.TerminadaEn == null)
             .OrderByDescending(s => s.IniciadaEn).FirstOrDefaultAsync(ct);
 
-    public async Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, CancellationToken ct)
+    public Task<Sesion?> Diagnostico(string estudiante, CancellationToken ct) =>
+        DelEstudiante(estudiante).SingleOrDefaultAsync(s => s.Tipo == TipoSesion.Diagnostico, ct);
+
+    public async Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, TipoSesion tipo, CancellationToken ct)
     {
-        var existentes = DelEstudiante(estudiante).Where(s => s.LecturaId == lectura.Id);
+        var existentes = DelEstudiante(estudiante).Where(s => s.Tipo == tipo);
+        if (tipo == TipoSesion.Practica)
+            existentes = existentes.Where(s => s.LecturaId == lectura.Id);
         var previa = await existentes.SingleOrDefaultAsync(ct);
         if (previa != null)
             return previa;
 
-        var sesion = Sesion.Iniciar(estudiante, lectura);
+        var sesion = Sesion.Iniciar(estudiante, lectura, tipo);
         db.Sesiones.Add(sesion);
         try
         {
             await db.SaveChangesAsync(ct);
             return sesion;
         }
-        catch (DbUpdateException ex) when (Duplicado(ex, "IX_sesiones_EstudianteId_LecturaId"))
+        catch (DbUpdateException ex) when (Duplicado(ex, "IX_sesiones_EstudianteId_LecturaId")
+            || Duplicado(ex, "IX_sesiones_EstudianteId"))
         {
             // Dos aperturas simultáneas deben devolver las mismas asignaciones.
             db.ChangeTracker.Clear();

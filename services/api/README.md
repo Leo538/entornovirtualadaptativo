@@ -67,10 +67,17 @@ se identifica con el ID de origen y el SHA-256 del contenido de esa
 lectura y su banco. Una importación idéntica no crea otra revisión.
 Una revisión nueva conserva las sesiones en curso vinculadas a su versión.
 
-Las 12 preguntas tienen cuatro opciones cada una. En esta entrega se
-asigna la primera pregunta por ID de cada nivel, en orden literal,
-inferencial y crítico. Cada sesión conserva las tres asignaciones.
-Al completar una versión, abrirla de nuevo devuelve su resumen.
+Las 12 preguntas tienen cuatro opciones cada una. La práctica del atril
+usa los ítems 1, 5 y 9. El diagnóstico inicial usa dos rondas en orden
+literal, inferencial y crítico, con los ítems 2, 6, 10, 3, 7 y 11.
+Cada estudiante tiene un único diagnóstico, incluso si se publica otra
+revisión del texto. Las sesiones de práctica siguen siendo independientes
+por estudiante y versión. Las asignaciones se guardan al crear cada sesión.
+
+La migración `DiagnosticoInicial` identifica como práctica las sesiones que
+ya existían. Para verificar la separación ejecuta las pruebas de integración
+de esta guía. Comprueban dos aperturas simultáneas, la reanudación con otro
+cliente y el aislamiento entre las dos cuentas y ambos tipos de sesión.
 
 Para verificar la importación puedes repetir el comando y consultar las
 cantidades. Con una versión deben aparecer 1, 12 y 48.
@@ -91,6 +98,8 @@ se obtiene del token y cada consulta de sesión incluye al propietario.
 | --- | --- |
 | `POST /api/acceso` | Autenticar con `usuario` y `clave` |
 | `GET /api/yo` | Consultar el identificador del estudiante autenticado |
+| `POST /api/diagnostico` | Crear o recuperar el diagnóstico inicial, incluso si terminó |
+| `GET /api/diagnostico` | Consultar el diagnóstico propio sin crearlo |
 | `GET /api/lecturas/20` | Consultar la última revisión sin claves de respuesta |
 | `POST /api/lecturas/20/sesion` | Iniciar o recuperar lectura, pendientes y recibos |
 | `GET /api/lecturas/20/sesion` | Consultar la sesión activa, con 404 si no hay ninguna |

@@ -194,12 +194,23 @@ namespace Archivo.Infrastructure.Migraciones
                     b.Property<DateTimeOffset?>("TerminadaEn")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("Practica");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("EstudianteId")
+                        .IsUnique()
+                        .HasFilter("\"Tipo\" = 'Diagnostico'");
 
                     b.HasIndex("LecturaId");
 
                     b.HasIndex("EstudianteId", "LecturaId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Tipo\" = 'Practica'");
 
                     b.ToTable("sesiones", (string)null);
                 });

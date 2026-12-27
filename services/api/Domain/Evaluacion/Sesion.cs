@@ -5,9 +5,12 @@ namespace Archivo.Domain.Evaluacion;
 public sealed class ConflictoDeSesion(string mensaje) : Exception(mensaje);
 public sealed class RespuestaInvalida(string mensaje) : Exception(mensaje);
 
+public enum TipoSesion { Practica, Diagnostico }
+
 public sealed class Sesion
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+    public TipoSesion Tipo { get; init; }
     public required string EstudianteId { get; init; }
     public Guid LecturaId { get; init; }
     public required Lectura Lectura { get; init; }
@@ -15,14 +18,20 @@ public sealed class Sesion
     public DateTimeOffset? TerminadaEn { get; private set; }
     public List<Asignacion> Asignaciones { get; init; } = [];
 
-    public static Sesion Iniciar(string estudiante, Lectura lectura) => new()
+    public static Sesion Iniciar(string estudiante, Lectura lectura, TipoSesion tipo = TipoSesion.Practica)
     {
-        EstudianteId = estudiante,
-        Lectura = lectura,
-        LecturaId = lectura.Id,
-        Asignaciones = lectura.SeleccionarPreguntas().Select((pregunta, indice) =>
-            new Asignacion { Pregunta = pregunta, PreguntaId = pregunta.Id, Orden = indice + 1 }).ToList()
-    };
+        var preguntas = tipo == TipoSesion.Diagnostico
+            ? lectura.SeleccionarDiagnostico() : lectura.SeleccionarPreguntas();
+        return new Sesion
+        {
+            Tipo = tipo,
+            EstudianteId = estudiante,
+            Lectura = lectura,
+            LecturaId = lectura.Id,
+            Asignaciones = preguntas.Select((pregunta, indice) =>
+                new Asignacion { Pregunta = pregunta, PreguntaId = pregunta.Id, Orden = indice + 1 }).ToList()
+        };
+    }
 
     public Respuesta Responder(Guid envioId, int preguntaId, string codigo)
     {

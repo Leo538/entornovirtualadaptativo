@@ -28,7 +28,12 @@ public class RecorridoPostgresTests
     private const string Inicio = "/api/lecturas/20/sesion";
 
     [ConPostgres]
-    public async Task MigrarImportarReintentarYRetomarConOtroCliente()
+    public Task MigrarImportarReintentarYRetomarConOtroCliente() => EnEsquemaTemporal(VerificarPractica);
+
+    [ConPostgres]
+    public Task DiagnosticoIndependienteConservaAsignacionesYRespuestas() => EnEsquemaTemporal(VerificarDiagnostico);
+
+    private static async Task EnEsquemaTemporal(Func<WebApplicationFactory<Program>, ArchivoDb, string, Task> verificar)
     {
         var conexion = Environment.GetEnvironmentVariable("EVA_TEST_POSTGRES")!;
         var esquema = "prueba_" + Guid.NewGuid().ToString("N");
@@ -38,7 +43,7 @@ public class RecorridoPostgresTests
         try
         {
             var opciones = new NpgsqlConnectionStringBuilder(conexion) { SearchPath = esquema, Pooling = false };
-            await Probar(opciones.ConnectionString);
+            await Preparar(opciones.ConnectionString, verificar);
         }
         finally
         {
@@ -47,7 +52,7 @@ public class RecorridoPostgresTests
         }
     }
 
-    private static async Task Probar(string conexion)
+    private static async Task Preparar(string conexion, Func<WebApplicationFactory<Program>, ArchivoDb, string, Task> verificar)
     {
         var clave = Guid.NewGuid().ToString("N");
         await using var fabrica = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -89,6 +94,12 @@ public class RecorridoPostgresTests
             Assert.Equal(dato.GetProperty("answers").Deserialize<string[]>(), pregunta.Opciones.OrderBy(o => o.Codigo).Select(o => o.Texto));
         }
 
+        await verificar(fabrica, db, clave);
+    }
+
+    private static async Task VerificarPractica(WebApplicationFactory<Program> fabrica, ArchivoDb db, string clave)
+    {
+        var lectura = await db.Lecturas.Include(l => l.Preguntas).SingleAsync();
         using var anonimo = fabrica.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.GetAsync(Inicio)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.PostAsJsonAsync("/api/acceso",
@@ -140,6 +151,53 @@ public class RecorridoPostgresTests
         Assert.Equal(3, completada.Respuestas.Length);
         Assert.Equal(3, await db.Respuestas.CountAsync());
         Assert.Equal(6, await db.Set<Archivo.Domain.Evaluacion.Asignacion>().CountAsync());
+    }
+
+    private static async Task VerificarDiagnostico(WebApplicationFactory<Program> fabrica, ArchivoDb db, string clave)
+    {
+        const string ruta = "/api/diagnostico";
+        using var anonimo = fabrica.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.PostAsync(ruta, null)).StatusCode);
+        using var alumno = await Entrar(fabrica, "alumno10", clave);
+        Assert.Equal(HttpStatusCode.NotFound, (await alumno.GetAsync(ruta)).StatusCode);
+        var aperturas = await Task.WhenAll(Iniciar(alumno, ruta), Iniciar(alumno, ruta));
+        var diagnostico = aperturas[0];
+        Assert.Equal(diagnostico.Id, aperturas[1].Id);
+        Assert.Equal("Diagnostico", diagnostico.Tipo);
+        Assert.Equal([2, 6, 10, 3, 7, 11], diagnostico.Pendientes.Select(p => p.Id));
+        Assert.Equal(HttpStatusCode.NotFound, (await alumno.GetAsync(Inicio)).StatusCode);
+
+        var practica = await Iniciar(alumno, Inicio);
+        Assert.Equal("Practica", practica.Tipo);
+        Assert.Equal([1, 5, 9], practica.Pendientes.Select(p => p.Id));
+        Assert.NotEqual(diagnostico.Id, practica.Id);
+        var respuestas = $"/api/sesiones/{diagnostico.Id}/respuestas";
+        var envio = new EnvioDto(Guid.NewGuid(), 2, "D");
+        using var otro = await Entrar(fabrica, "alumno11", clave);
+        Assert.Equal(HttpStatusCode.NotFound, (await otro.PostAsJsonAsync(respuestas, envio)).StatusCode);
+        (await alumno.PostAsJsonAsync(respuestas, envio)).EnsureSuccessStatusCode();
+        using var regreso = await Entrar(fabrica, "alumno10", clave);
+        var retomada = await Iniciar(regreso, ruta);
+        Assert.Equal(diagnostico.Id, retomada.Id);
+        Assert.Equal(diagnostico.Pendientes.Skip(1).Select(p => p.Id), retomada.Pendientes.Select(p => p.Id));
+        Assert.Equal(envio.EnvioId, Assert.Single(retomada.Respuestas).EnvioId);
+        Assert.Empty((await regreso.GetFromJsonAsync<SesionDto>(Inicio))!.Respuestas);
+        Assert.Empty((await Iniciar(otro, ruta)).Respuestas);
+        Assert.Equal(3, await db.Sesiones.CountAsync());
+
+        foreach (var p in retomada.Pendientes)
+            (await regreso.PostAsJsonAsync(respuestas, new EnvioDto(Guid.NewGuid(), p.Id, "A"))).EnsureSuccessStatusCode();
+        var resultado = await Iniciar(regreso, ruta);
+        Assert.Equal(diagnostico.Id, resultado.Id);
+        Assert.Empty(resultado.Pendientes);
+        Assert.Equal(6, resultado.Respuestas.Length);
+        Assert.Equal(6, (await otro.GetFromJsonAsync<SesionDto>(ruta))!.Pendientes.Length);
+    }
+
+    private static async Task<SesionDto> Iniciar(HttpClient cliente, string ruta)
+    {
+        using var respuesta = await cliente.PostAsync(ruta, null);
+        return (await respuesta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<SesionDto>())!;
     }
 
     private static async Task<HttpClient> Entrar(WebApplicationFactory<Program> fabrica, string usuario, string clave)

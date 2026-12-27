@@ -9,6 +9,12 @@ internal static class Endpoints
     public static void MapearRecorrido(this RouteGroupBuilder api)
     {
         api.MapGet("/yo", (ClaimsPrincipal usuario) => new { id = Estudiante(usuario) });
+        api.MapPost("/diagnostico", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.IniciarDiagnostico(Estudiante(usuario), ct))).Produces<SesionDto>().Produces(404);
+
+        api.MapGet("/diagnostico", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.Diagnostico(Estudiante(usuario), ct))).Produces<SesionDto>().Produces(404);
+
         api.MapGet("/lecturas/{origenId:int}", async (int origenId, Recorrido servicio, CancellationToken ct) =>
             Encontrado(await servicio.Lectura(origenId, ct))).Produces<LecturaDto>().Produces(404);
 

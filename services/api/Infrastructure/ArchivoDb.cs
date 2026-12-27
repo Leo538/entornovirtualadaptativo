@@ -26,7 +26,11 @@ public sealed class ArchivoDb(DbContextOptions<ArchivoDb> options) : DbContext(o
 
         var sesion = model.Entity<Sesion>();
         sesion.ToTable("sesiones");
-        sesion.HasIndex(s => new { s.EstudianteId, s.LecturaId }).IsUnique();
+        sesion.Property(s => s.Tipo).HasConversion<string>().HasDefaultValue(TipoSesion.Practica);
+        sesion.HasIndex(s => new { s.EstudianteId, s.LecturaId }).IsUnique()
+            .HasFilter("\"Tipo\" = 'Practica'");
+        sesion.HasIndex(s => s.EstudianteId).IsUnique()
+            .HasFilter("\"Tipo\" = 'Diagnostico'");
         sesion.HasOne(s => s.Lectura).WithMany().HasForeignKey(s => s.LecturaId).OnDelete(DeleteBehavior.Restrict);
         sesion.HasMany(s => s.Asignaciones).WithOne().HasForeignKey(a => a.SesionId);
 

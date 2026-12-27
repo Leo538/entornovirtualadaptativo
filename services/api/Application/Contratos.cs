@@ -13,7 +13,8 @@ public interface ISesiones
 {
     Task<Sesion?> Buscar(string estudiante, Guid id, CancellationToken ct);
     Task<Sesion?> Activa(string estudiante, int lecturaId, CancellationToken ct);
-    Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, CancellationToken ct);
+    Task<Sesion?> Diagnostico(string estudiante, CancellationToken ct);
+    Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, TipoSesion tipo, CancellationToken ct);
     Task<Respuesta?> Responder(string estudiante, Guid id, EnvioDto envio, CancellationToken ct);
 }
 
@@ -33,7 +34,8 @@ public sealed record ResultadoDto(Guid EnvioId, int PreguntaId, string Codigo, b
         new(r.EnvioId, origenId, r.Codigo, r.Correcta, r.Justificacion);
 }
 
-public sealed record SesionDto(Guid Id, LecturaDto Lectura, PreguntaDto[] Pendientes, ResultadoDto[] Respuestas)
+public sealed record SesionDto(Guid Id, LecturaDto Lectura, PreguntaDto[] Pendientes, ResultadoDto[] Respuestas,
+    string Tipo)
 {
     public static SesionDto De(Sesion sesion)
     {
@@ -47,6 +49,6 @@ public sealed record SesionDto(Guid Id, LecturaDto Lectura, PreguntaDto[] Pendie
         });
         var respuestas = ordenadas.Where(a => a.Respuesta != null)
             .Select(a => ResultadoDto.De(a.Pregunta.OrigenId, a.Respuesta!));
-        return new(sesion.Id, LecturaDto.De(sesion.Lectura), pendientes.ToArray(), respuestas.ToArray());
+        return new(sesion.Id, LecturaDto.De(sesion.Lectura), pendientes.ToArray(), respuestas.ToArray(), sesion.Tipo.ToString());
     }
 }
