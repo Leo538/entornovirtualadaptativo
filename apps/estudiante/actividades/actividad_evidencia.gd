@@ -8,6 +8,8 @@ signal resultado_mostrado(resultado: Control)
 var ejercicio: EjercicioEvidencia
 var grupo: ButtonGroup
 
+@onready var cuestionario: PreguntasLectura = %Cuestionario
+
 
 func _ready() -> void:
 	resized.connect(_distribuir_columnas)
@@ -55,7 +57,14 @@ func preparar(caso: CatalogoCasos.Caso, modalidad: EjercicioEvidencia.Modalidad)
 		%Fragmentos.add_child(opcion)
 
 
+func mostrar_cuestionario() -> void:
+	$Contenido.hide()
+	cuestionario.show()
+
+
 func comenzar() -> void:
+	cuestionario.hide()
+	$Contenido.show()
 	var anterior := grupo.get_pressed_button()
 	if anterior != null:
 		anterior.button_pressed = false

@@ -8,6 +8,8 @@
 
 [ext_resource type="PackedScene" path="res://lector/libro_lecturas.tscn" id="4_libro"]
 
+[ext_resource type="Script" path="res://actividades/recorrido_lectura.gd" id="5_recorrido"]
+
 [node name="HudArchivo" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
@@ -154,3 +156,30 @@ visible = false
 [node name="LibroLecturas" parent="Expediente/Desplazamiento/Centro" instance=ExtResource("4_libro")]
 unique_name_in_owner = true
 visible = false
+
+[node name="RecorridoLectura" type="PanelContainer" parent="Expediente/Desplazamiento/Centro"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(520, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+script = ExtResource("5_recorrido")
+
+[node name="Contenido" type="VBoxContainer" parent="Expediente/Desplazamiento/Centro/RecorridoLectura"]
+theme_override_constants/separation = 16
+
+[node name="Sala" type="Label" parent="Expediente/Desplazamiento/Centro/RecorridoLectura/Contenido"]
+theme_type_variation = &"Dorado"
+text = "SALA DE LECTURAS"
+
+[node name="Mensaje" type="Label" parent="Expediente/Desplazamiento/Centro/RecorridoLectura/Contenido"]
+autowrap_mode = 3
+
+[node name="Reintentar" type="Button" parent="Expediente/Desplazamiento/Centro/RecorridoLectura/Contenido"]
+text = "Reintentar"
+
+[node name="Salir" type="Button" parent="Expediente/Desplazamiento/Centro/RecorridoLectura/Contenido"]
+theme_type_variation = &"Alternativa"
+text = "Volver a la sala"

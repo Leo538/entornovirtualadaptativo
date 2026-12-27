@@ -19,6 +19,8 @@ signal regreso_solicitado
 var personaje: String
 var caso: CatalogoCasos.Caso
 var lectura_atril: LecturaCatalogo
+var _cliente: ClienteLecturas
+var _estudiante_id: String
 var punto_cercano: PuntoInteraccion
 var expediente_abierto := false
 var cerca_de_salida := false
@@ -29,12 +31,20 @@ func configurar(avatar: String, asignado: CatalogoCasos.Caso) -> void:
 	caso = asignado
 
 
+func conectar_lecturas(cliente: ClienteLecturas, estudiante_id: String) -> void:
+	_cliente = cliente
+	_estudiante_id = estudiante_id
+
+
 func _ready() -> void:
 	get_viewport().size_changed.connect(_encuadrar_sala)
 	_encuadrar_sala()
 	jugador.global_position = mapa.get_node("PuntoDeEntrada").global_position
 	jugador.elegir_avatar(personaje)
-	if atril != null:
+	if _cliente != null:
+		hud.configurar_atril(_cliente, _estudiante_id)
+	elif atril != null:
+		# La escena aislada y las pruebas sin servidor conservan el catálogo de demostración.
 		var lecturas := LecturaCatalogo.cargar(catalogo_atril)
 		if not lecturas.is_empty():
 			lectura_atril = lecturas[0]
@@ -84,7 +94,7 @@ func _actualizar_aviso() -> void:
 	elif punto_cercano == null:
 		hud.mostrar_aviso("")
 	elif punto_cercano == atril:
-		hud.mostrar_aviso("E · Abrir lectura" if lectura_atril != null else "Lectura no disponible")
+		hud.mostrar_aviso("E · Abrir lectura" if _cliente != null or lectura_atril != null else "Lectura no disponible")
 	elif punto_cercano == estacion_actividad:
 		hud.mostrar_aviso("E · Ir a la actividad")
 	elif punto_cercano == puesto_consulta:
@@ -106,7 +116,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func _mostrar_expediente(abierto: bool) -> void:
 	var abrir_atril := abierto and atril != null and punto_cercano == atril
-	if abrir_atril and lectura_atril == null:
+	if abrir_atril and _cliente == null and lectura_atril == null:
 		return
 	expediente_abierto = abierto
 	jugador.set_physics_process(not abierto)

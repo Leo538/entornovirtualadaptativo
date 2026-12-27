@@ -1,0 +1,47 @@
+name: eva-lecturas
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: archivo
+      POSTGRES_USER: archivo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U archivo -d archivo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Archivo: "Host=postgres;Database=archivo;Username=archivo;Password=${POSTGRES_PASSWORD}"
+      Desarrollo__alumno10: ${ALUMNO10_PASSWORD:?Falta ALUMNO10_PASSWORD}
+      Desarrollo__alumno11: ${ALUMNO11_PASSWORD:?Falta ALUMNO11_PASSWORD}
+    ports:
+      - "127.0.0.1:${API_PORT:-5180}:8080"
+    volumes:
+      - ./datos:/datos:ro
+  pruebas:
+    profiles: ["pruebas"]
+    build:
+      context: .
+      target: pruebas
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      EVA_TEST_POSTGRES: "Host=postgres;Database=archivo;Username=archivo;Password=${POSTGRES_PASSWORD}"
+      Logging__LogLevel__Default: Warning
+    volumes:
+      - ./datos:/src/datos:ro
+volumes:
+  datos:

@@ -17,12 +17,8 @@ var depuracion: MenuDepuracion
 
 func _ready() -> void:
 	var login := pantalla as Login
-	if servicio == null and AccesoDesarrollo.disponible():
-		servicio = AccesoDesarrollo.new()
 	if servicio == null:
-		login.mostrar_error("Acceso no disponible. Falta conectar el servicio de ingreso.")
-		login.bloquear(true)
-		return
+		servicio = ClienteLecturas.new(self)
 	login.ingreso_solicitado.connect(_autenticar)
 
 
@@ -32,7 +28,8 @@ func _autenticar(usuario: String, clave: String) -> void:
 	var identificador: String = await servicio.autenticar(usuario, clave)
 	if identificador.is_empty():
 		login.bloquear(false)
-		login.mostrar_error("El correo, usuario o contraseña no son correctos.")
+		var error := servicio.error_acceso
+		login.mostrar_error(error if not error.is_empty() else "El correo, usuario o contraseña no son correctos.")
 		return
 	perfil = PerfilEstudiante.new(identificador)
 	perfil.cargar()
@@ -89,6 +86,8 @@ func _abrir_sala(destino: StringName, puerta: StringName = &"") -> void:
 		return
 	var sala := escena.instantiate() as Biblioteca
 	sala.configurar(perfil.personaje, perfil.caso)
+	if destino == &"lecturas" and servicio is ClienteLecturas:
+		sala.conectar_lecturas(servicio as ClienteLecturas, perfil.estudiante_id)
 	var origen := destino if puerta.is_empty() else puerta
 	sala.regreso_solicitado.connect(_abrir_vestibulo.bind(origen))
 	_mostrar(sala)

@@ -6,9 +6,14 @@ Desarrollar un entorno virtual que adapte progresivamente las lecturas y las
 actividades al desempeño de los estudiantes de Ingeniería de Software de la UTA
 para apoyar la comprensión lectora literal, inferencial y crítica.
 
-El proyecto está en etapa de planificación. Este documento describe el alcance
-general y la arquitectura prevista. El primer incremento se limitará al recorrido
-desde la encuesta inicial hasta el regreso a la sala después de una lectura.
+El primer recorrido persistente conecta la Sala de Lecturas de Godot con
+ASP.NET Core y PostgreSQL. En el atril se puede leer «Otavalo, una joya
+para visitar», responder tres preguntas y retomar el trabajo después de
+cerrar el juego. Las secciones de alcance y arquitectura describen
+también los incrementos previstos.
+
+Consulta la [guía local de la API](services/api/README.md) para preparar
+las cuentas, importar el banco y ejecutar las pruebas con Docker Compose.
 
 ## Alcance general
 
@@ -102,18 +107,23 @@ una afirmación y justificar su elección.
 - Hacer un commit por cada cambio comprobable y documentar en cada incremento
   cómo verificar el recorrido implementado.
 
-## Primer incremento previsto
+## Recorrido implementado
 
-El primer incremento consistirá en una sala 2D recorrible en Godot con una
-encuesta breve, una mesa interactiva y un visor de lectura. Se utilizará una
-lectura de ejemplo. El panel docente, la API y las reglas de adaptación
-quedarán para incrementos posteriores.
+1. [Prepara la API y PostgreSQL](services/api/README.md). Abre
+   `apps/estudiante/project.godot` con Godot 4.8 y pulsa F5.
+2. Inicia sesión con una de las dos cuentas locales. En el primer ingreso
+   elige un personaje y completa la encuesta de demostración.
+3. Cruza el patio hacia la puerta oeste, entra en Lecturas y acércate al
+   atril. Pulsa E para abrir el libro.
+4. En **Actividades** puedes consultar el texto mientras respondes. Al
+   confirmar, la API guarda tu elección y devuelve una justificación.
+   Si pierdes la conexión, puedes reenviar la misma respuesta.
+5. Cierra el juego tras la primera confirmación. Al ingresar con la misma
+   cuenta y abrir **Actividades**, continúa en la segunda pregunta. Al
+   terminar las tres se muestra un resumen. **Volver a la sala** devuelve
+   el control al personaje junto al atril.
 
-### Cómo se verificará en el navegador
-
-1. Abrir la exportación web de Godot y comprobar que aparece la encuesta.
-2. Responder la encuesta y comprobar que se puede recorrer la sala.
-3. Caminar hasta la mesa e interactuar con ella para abrir el visor con la
-   lectura de ejemplo.
-4. Cerrar el visor y comprobar que el estudiante vuelve a la sala y puede
-   seguir caminando.
+El atril usa la lectura 20 de la API. La encuesta, los demás puestos y
+las otras salas conservan su comportamiento de demostración. Las marcas
+del libro y el avatar se guardan en el dispositivo. El diagnóstico, el
+motor adaptativo y el panel docente quedan para incrementos posteriores.

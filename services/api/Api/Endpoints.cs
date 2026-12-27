@@ -1,0 +1,55 @@
+using System.Security.Claims;
+using Archivo.Application;
+using Archivo.Domain.Evaluacion;
+
+namespace Archivo.Api;
+
+internal static class Endpoints
+{
+    public static void MapearRecorrido(this RouteGroupBuilder api)
+    {
+        api.MapGet("/yo", (ClaimsPrincipal usuario) => new { id = Estudiante(usuario) });
+        api.MapGet("/lecturas/{origenId:int}", async (int origenId, Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.Lectura(origenId, ct))).Produces<LecturaDto>().Produces(404);
+
+        api.MapPost("/lecturas/{origenId:int}/sesion", async (int origenId, ClaimsPrincipal usuario,
+            Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.IniciarORetomar(Estudiante(usuario), origenId, ct)))
+            .Produces<SesionDto>().Produces(404);
+
+        api.MapGet("/lecturas/{origenId:int}/sesion", async (int origenId, ClaimsPrincipal usuario,
+            Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.Activa(Estudiante(usuario), origenId, ct)))
+            .Produces<SesionDto>().Produces(404);
+
+        api.MapGet("/sesiones/{id:guid}", async (Guid id, ClaimsPrincipal usuario,
+            Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.Consultar(Estudiante(usuario), id, ct))).Produces<SesionDto>().Produces(404);
+
+        api.MapPost("/sesiones/{id:guid}/respuestas", Responder)
+            .Produces<ResultadoDto>().ProducesProblem(400).Produces(404).ProducesProblem(409);
+    }
+
+    private static string Estudiante(ClaimsPrincipal usuario) =>
+        usuario.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException("Falta identidad.");
+
+    private static IResult Encontrado<T>(T? resultado) where T : class =>
+        resultado == null ? Results.NotFound() : Results.Ok(resultado);
+
+    private static async Task<IResult> Responder(Guid id, EnvioDto envio, ClaimsPrincipal usuario,
+        Recorrido servicio, CancellationToken ct)
+    {
+        try
+        {
+            return Encontrado(await servicio.Responder(Estudiante(usuario), id, envio, ct));
+        }
+        catch (ConflictoDeSesion ex)
+        {
+            return Results.Problem(statusCode: 409, detail: ex.Message);
+        }
+        catch (RespuestaInvalida ex)
+        {
+            return Results.Problem(statusCode: 400, detail: ex.Message);
+        }
+    }
+}
