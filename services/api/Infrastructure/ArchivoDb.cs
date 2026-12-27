@@ -34,17 +34,23 @@ public sealed class ArchivoDb(DbContextOptions<ArchivoDb> options) : DbContext(o
         sesion.HasOne(s => s.Lectura).WithMany().HasForeignKey(s => s.LecturaId).OnDelete(DeleteBehavior.Restrict);
         sesion.HasMany(s => s.Asignaciones).WithOne().HasForeignKey(a => a.SesionId);
 
+        sesion.HasMany(s => s.Perfil).WithOne().HasForeignKey(d => d.SesionId);
+        var dimension = model.Entity<PerfilDimension>();
+        dimension.ToTable("perfil_lector");
+        dimension.HasKey(d => new { d.SesionId, d.Nivel });
+        dimension.Property(d => d.Nivel).HasConversion<string>();
+
         var asignacion = model.Entity<Asignacion>();
         asignacion.ToTable("asignaciones");
         asignacion.HasKey(a => new { a.SesionId, a.PreguntaId });
         asignacion.HasIndex(a => new { a.SesionId, a.Orden }).IsUnique();
         asignacion.HasOne(a => a.Pregunta).WithMany().HasForeignKey(a => a.PreguntaId).OnDelete(DeleteBehavior.Restrict);
-        asignacion.HasOne(a => a.Respuesta).WithOne()
-            .HasForeignKey<Respuesta>(r => new { r.SesionId, r.PreguntaId });
+        asignacion.HasMany(a => a.Intentos).WithOne()
+            .HasForeignKey(r => new { r.SesionId, r.PreguntaId });
 
         var respuesta = model.Entity<Respuesta>();
         respuesta.ToTable("respuestas");
-        respuesta.HasKey(r => new { r.SesionId, r.PreguntaId });
+        respuesta.HasKey(r => new { r.SesionId, r.PreguntaId, r.Intento });
         respuesta.HasIndex(r => new { r.SesionId, r.EnvioId }).IsUnique();
         respuesta.HasOne<Opcion>().WithMany().HasForeignKey(r => new { r.PreguntaId, r.Codigo })
             .OnDelete(DeleteBehavior.Restrict);

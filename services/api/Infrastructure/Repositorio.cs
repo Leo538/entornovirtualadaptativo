@@ -33,7 +33,8 @@ public sealed class Repositorio(ArchivoDb db) : IContenidos, ISesiones
     private IQueryable<Sesion> DelEstudiante(string estudiante) =>
         db.Sesiones.Where(s => s.EstudianteId == estudiante)
             .Include(s => s.Lectura)
-            .Include(s => s.Asignaciones).ThenInclude(a => a.Respuesta)
+            .Include(s => s.Perfil)
+            .Include(s => s.Asignaciones).ThenInclude(a => a.Intentos)
             .Include(s => s.Asignaciones).ThenInclude(a => a.Pregunta).ThenInclude(p => p.Opciones)
             .AsSplitQuery();
 
@@ -73,7 +74,14 @@ public sealed class Repositorio(ArchivoDb db) : IContenidos, ISesiones
         }
     }
 
-    public async Task<Respuesta?> Responder(string estudiante, Guid id, EnvioDto envio, CancellationToken ct)
+    public Task<Respuesta?> Responder(string estudiante, Guid id, EnvioDto envio, CancellationToken ct) =>
+        Modificar(estudiante, id, s => s.Responder(envio.EnvioId, envio.PreguntaId, envio.Codigo, envio.Intento), ct);
+
+    public Task<Asignacion?> PedirAyuda(string estudiante, Guid id, int preguntaId, CancellationToken ct) =>
+        Modificar(estudiante, id, s => s.PedirAyuda(preguntaId), ct);
+
+    private async Task<T?> Modificar<T>(string estudiante, Guid id, Func<Sesion, T> accion, CancellationToken ct)
+        where T : class
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
         // Serializar solo los envíos de esta sesión para que un reintento vea el recibo confirmado.
@@ -84,10 +92,10 @@ public sealed class Repositorio(ArchivoDb db) : IContenidos, ISesiones
             return null;
 
         var sesion = await DelEstudiante(estudiante).SingleAsync(s => s.Id == id, ct);
-        var respuesta = sesion.Responder(envio.EnvioId, envio.PreguntaId, envio.Codigo);
+        var resultado = accion(sesion);
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);
-        return respuesta;
+        return resultado;
     }
 
     private static bool Duplicado(DbUpdateException ex, string indice) =>

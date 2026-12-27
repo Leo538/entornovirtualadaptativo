@@ -33,6 +33,9 @@ public class RecorridoPostgresTests
     [ConPostgres]
     public Task DiagnosticoIndependienteConservaAsignacionesYRespuestas() => EnEsquemaTemporal(VerificarDiagnostico);
 
+    [ConPostgres]
+    public Task PerfilProvisionalAisladoYCorreccionIdempotente() => EnEsquemaTemporal(VerificarPerfil);
+
     private static async Task EnEsquemaTemporal(Func<WebApplicationFactory<Program>, ArchivoDb, string, Task> verificar)
     {
         var conexion = Environment.GetEnvironmentVariable("EVA_TEST_POSTGRES")!;
@@ -192,6 +195,67 @@ public class RecorridoPostgresTests
         Assert.Empty(resultado.Pendientes);
         Assert.Equal(6, resultado.Respuestas.Length);
         Assert.Equal(6, (await otro.GetFromJsonAsync<SesionDto>(ruta))!.Pendientes.Length);
+    }
+
+    private static async Task VerificarPerfil(WebApplicationFactory<Program> fabrica, ArchivoDb db, string clave)
+    {
+        const string perfil = "/api/perfil-lector";
+        const string ruta = "/api/diagnostico";
+        using var primero = await Entrar(fabrica, "alumno10", clave);
+        using var segundo = await Entrar(fabrica, "alumno11", clave);
+        Assert.Equal(HttpStatusCode.NotFound, (await primero.GetAsync(perfil)).StatusCode);
+        var sesion = await Iniciar(primero, ruta);
+        Assert.False(sesion.Perfil!.Completado);
+        Assert.Equal(3, sesion.Perfil.Dimensiones.Length);
+        Assert.All(sesion.Perfil.Dimensiones, d => Assert.True(d.FaltaEvidencia && d.Respondidos == 0));
+        var ayudas = $"/api/sesiones/{sesion.Id}/ayudas";
+        var respuestas = $"/api/sesiones/{sesion.Id}/respuestas";
+        var ayuda = new SolicitudAyuda(2);
+        Assert.Equal(HttpStatusCode.NotFound, (await segundo.PostAsJsonAsync(ayudas, ayuda)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await primero.PostAsJsonAsync(ayudas, new SolicitudAyuda(6))).StatusCode);
+        var pista = await (await primero.PostAsJsonAsync(ayudas, ayuda)).Content.ReadFromJsonAsync<AyudaDto>();
+        Assert.NotNull(pista);
+        (await primero.PostAsJsonAsync(ayudas, ayuda)).EnsureSuccessStatusCode();
+        using var regreso = await Entrar(fabrica, "alumno10", clave);
+        Assert.Equal(pista.Texto, (await Iniciar(regreso, ruta)).Pendientes[0].Ayuda);
+
+        var envio = new EnvioDto(Guid.NewGuid(), 2, "A");
+        var recibo = await (await regreso.PostAsJsonAsync(respuestas, envio)).Content.ReadFromJsonAsync<ResultadoDto>();
+        Assert.True(recibo!.UsoAyuda);
+        Assert.False(recibo.Correcta);
+        var correccion = new EnvioDto(Guid.NewGuid(), 2, "D", 2);
+        var copias = await Task.WhenAll(regreso.PostAsJsonAsync(respuestas, correccion),
+            regreso.PostAsJsonAsync(respuestas, correccion));
+        foreach (var copia in copias)
+        {
+            var resultado = await copia.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ResultadoDto>();
+            Assert.True(resultado is { Correcta: true, Intento: 2, UsoAyuda: true });
+        }
+        var parcial = (await primero.GetFromJsonAsync<PerfilLectorDto>(perfil))!;
+        Assert.Equal(new DimensionDto("Literal", 1, 0, 1, 0, 1, 1, true), parcial.Dimensiones[0]);
+        var otra = await Iniciar(segundo, ruta);
+        var urlOtra = $"/api/sesiones/{otra.Id}/respuestas";
+        (await segundo.PostAsJsonAsync(urlOtra, new { envioId = Guid.NewGuid(), preguntaId = 2, codigo = "D" }))
+            .EnsureSuccessStatusCode();
+        var independiente = (await segundo.GetFromJsonAsync<PerfilLectorDto>(perfil))!;
+        Assert.Equal(new DimensionDto("Literal", 1, 1, 0, 1, 0, 0, true), independiente.Dimensiones[0]);
+
+        var pendientes = (await Iniciar(regreso, ruta)).Pendientes;
+        Assert.Equal([6, 10, 3, 7, 11], pendientes.Select(p => p.Id));
+        foreach (var p in pendientes)
+            (await regreso.PostAsJsonAsync(respuestas, new EnvioDto(Guid.NewGuid(), p.Id, "A"))).EnsureSuccessStatusCode();
+        var completa = (await regreso.GetFromJsonAsync<PerfilLectorDto>(perfil))!;
+        Assert.True(completa.Completado);
+        Assert.Equal([true, false, false], completa.Dimensiones.Select(d => d.FaltaEvidencia));
+        Assert.Equal(6, completa.Dimensiones.Sum(d => d.Respondidos));
+        Assert.Equal(1, completa.Dimensiones.Sum(d => d.Reintentos));
+        var practica = await Iniciar(regreso, Inicio);
+        Assert.Null(practica.Perfil);
+        (await regreso.PostAsJsonAsync($"/api/sesiones/{practica.Id}/respuestas",
+            new EnvioDto(Guid.NewGuid(), 1, "B"))).EnsureSuccessStatusCode();
+        Assert.Equal(completa.Dimensiones, (await Iniciar(regreso, ruta)).Perfil!.Dimensiones);
+        Assert.Equal(6, await db.Set<Archivo.Domain.Evaluacion.PerfilDimension>().CountAsync());
+        Assert.Equal(9, await db.Respuestas.CountAsync());
     }
 
     private static async Task<SesionDto> Iniciar(HttpClient cliente, string ruta)

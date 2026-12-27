@@ -127,6 +127,9 @@ namespace Archivo.Infrastructure.Migraciones
                     b.Property<Guid>("PreguntaId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("AyudaSolicitadaEn")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Orden")
                         .HasColumnType("integer");
 
@@ -140,6 +143,40 @@ namespace Archivo.Infrastructure.Migraciones
                     b.ToTable("asignaciones", (string)null);
                 });
 
+            modelBuilder.Entity("Archivo.Domain.Evaluacion.PerfilDimension", b =>
+                {
+                    b.Property<Guid>("SesionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Nivel")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Aciertos")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AciertosEnReintento")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AciertosSinAyuda")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ConAyuda")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("FaltaEvidencia")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Reintentos")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Respondidos")
+                        .HasColumnType("integer");
+
+                    b.HasKey("SesionId", "Nivel");
+
+                    b.ToTable("perfil_lector", (string)null);
+                });
+
             modelBuilder.Entity("Archivo.Domain.Evaluacion.Respuesta", b =>
                 {
                     b.Property<Guid>("SesionId")
@@ -147,6 +184,9 @@ namespace Archivo.Infrastructure.Migraciones
 
                     b.Property<Guid>("PreguntaId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Intento")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Codigo")
                         .IsRequired()
@@ -165,7 +205,10 @@ namespace Archivo.Infrastructure.Migraciones
                     b.Property<DateTimeOffset>("RespondidaEn")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("SesionId", "PreguntaId");
+                    b.Property<bool>("UsoAyuda")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("SesionId", "PreguntaId", "Intento");
 
                     b.HasIndex("PreguntaId", "Codigo");
 
@@ -250,6 +293,15 @@ namespace Archivo.Infrastructure.Migraciones
                     b.Navigation("Pregunta");
                 });
 
+            modelBuilder.Entity("Archivo.Domain.Evaluacion.PerfilDimension", b =>
+                {
+                    b.HasOne("Archivo.Domain.Evaluacion.Sesion", null)
+                        .WithMany("Perfil")
+                        .HasForeignKey("SesionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Archivo.Domain.Evaluacion.Respuesta", b =>
                 {
                     b.HasOne("Archivo.Domain.Contenido.Opcion", null)
@@ -259,8 +311,8 @@ namespace Archivo.Infrastructure.Migraciones
                         .IsRequired();
 
                     b.HasOne("Archivo.Domain.Evaluacion.Asignacion", null)
-                        .WithOne("Respuesta")
-                        .HasForeignKey("Archivo.Domain.Evaluacion.Respuesta", "SesionId", "PreguntaId")
+                        .WithMany("Intentos")
+                        .HasForeignKey("SesionId", "PreguntaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -288,12 +340,14 @@ namespace Archivo.Infrastructure.Migraciones
 
             modelBuilder.Entity("Archivo.Domain.Evaluacion.Asignacion", b =>
                 {
-                    b.Navigation("Respuesta");
+                    b.Navigation("Intentos");
                 });
 
             modelBuilder.Entity("Archivo.Domain.Evaluacion.Sesion", b =>
                 {
                     b.Navigation("Asignaciones");
+
+                    b.Navigation("Perfil");
                 });
 #pragma warning restore 612, 618
         }

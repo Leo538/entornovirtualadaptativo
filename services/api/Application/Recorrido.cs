@@ -32,6 +32,12 @@ public sealed class Recorrido(IContenidos contenidos, ISesiones sesiones)
     public async Task<SesionDto?> Diagnostico(string estudiante, CancellationToken ct) =>
         await sesiones.Diagnostico(estudiante, ct) is { } sesion ? SesionDto.De(sesion) : null;
 
+    public async Task<PerfilLectorDto?> PerfilLector(string estudiante, CancellationToken ct) =>
+        await sesiones.Diagnostico(estudiante, ct) is { } sesion ? PerfilLectorDto.De(sesion) : null;
+
+    public async Task<AyudaDto?> PedirAyuda(string estudiante, Guid id, int preguntaId, CancellationToken ct) =>
+        await sesiones.PedirAyuda(estudiante, id, preguntaId, ct) is { } actual ? AyudaDto.De(actual) : null;
+
     public async Task<SesionDto?> Activa(string estudiante, int origenId, CancellationToken ct) =>
         await sesiones.Activa(estudiante, origenId, ct) is { } sesion ? SesionDto.De(sesion) : null;
 

@@ -100,17 +100,43 @@ se obtiene del token y cada consulta de sesión incluye al propietario.
 | `GET /api/yo` | Consultar el identificador del estudiante autenticado |
 | `POST /api/diagnostico` | Crear o recuperar el diagnóstico inicial, incluso si terminó |
 | `GET /api/diagnostico` | Consultar el diagnóstico propio sin crearlo |
+| `GET /api/perfil-lector` | Consultar el perfil propio, parcial o terminado, con 404 si aún no se inició |
+| `POST /api/sesiones/{id}/ayudas` | Pedir una pista para la pregunta actual mediante `preguntaId` |
 | `GET /api/lecturas/20` | Consultar la última revisión sin claves de respuesta |
 | `POST /api/lecturas/20/sesion` | Iniciar o recuperar lectura, pendientes y recibos |
 | `GET /api/lecturas/20/sesion` | Consultar la sesión activa, con 404 si no hay ninguna |
 | `GET /api/sesiones/{id}` | Consultar una sesión propia, incluso terminada |
-| `POST /api/sesiones/{id}/respuestas` | Confirmar `envioId` (UUID), `preguntaId` de origen y `codigo` de opción |
+| `POST /api/sesiones/{id}/respuestas` | Confirmar `envioId` (UUID), `preguntaId` de origen y `codigo` de opción e `intento` opcional |
 
 La respuesta se confirma en una transacción de PostgreSQL que bloquea
 la fila de la sesión. Un reintento idéntico devuelve el recibo guardado.
-Reutilizar el identificador con otros datos o intentar responder otra
-vez la misma pregunta devuelve 409. Una opción ajena devuelve 400.
-Una sesión ajena se trata como inexistente (404).
+Reutilizar el identificador con otros datos o repetir el mismo intento con
+otro identificador devuelve 409. Una opción ajena devuelve 400. Una sesión
+ajena se trata como inexistente (404).
+
+## Evidencias del diagnóstico
+
+La API devuelve el perfil en el diagnóstico y lo expone al futuro motor de
+adaptación mediante `Recorrido.PerfilLector`. PostgreSQL guarda una fila de
+`perfil_lector` por sesión diagnóstica y dimensión. La respuesta, el avance
+y los contadores se confirman en la misma transacción.
+
+- El intento 1 es el predeterminado. Cada ítem cuenta una vez en
+  `respondidos` y solo la primera respuesta cuenta para `aciertos`.
+- Una pista solicitada antes de confirmar queda vinculada al ítem y se
+  recupera al reabrirlo. Consultar el texto forma parte de la actividad.
+  `conAyuda` cuenta ítems con pista y `aciertosSinAyuda` permite distinguir
+  el rendimiento autónomo.
+- Tras un error se puede corregir una vez el último ítem respondido con
+  `intento: 2` y otro UUID. Se guardan `reintentos` y `aciertosEnReintento`.
+  El reenvío del mismo UUID por un corte de red mantiene los contadores.
+- Como criterio provisional, `faltaEvidencia` sigue activo mientras haya
+  menos de dos primeras respuestas sin ayuda en la dimensión. Puede quedar
+  activo al completar los seis ítems. Los resultados describen lo observado
+  y no asignan un nivel de dominio.
+- Las respuestas del atril pertenecen a sesiones de tipo `Practica` y se
+  mantienen fuera del diagnóstico. El acceso al perfil usa la identidad
+  autenticada, sin aceptar un identificador de estudiante del cliente.
 
 ## Pruebas y desarrollo
 
