@@ -1,33 +1,48 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Archivo.Application.Adaptacion;
 using Archivo.Domain.Contenido;
 
 namespace Archivo.Application;
 
-public sealed class ImportarOtavalo(IContenidos contenidos)
+public sealed class ImportarCatalogo(IContenidos contenidos, CatalogoPracticas catalogo)
 {
-    public const int OrigenId = 20;
-
-    public async Task<string> Ejecutar(Stream archivo, CancellationToken ct)
-    {
-        var lectura = Leer(archivo);
-        var insertada = await contenidos.Importar(lectura, ct);
-        var estado = insertada ? "Importada" : "Ya existe";
-        return $"{estado} · {lectura.Titulo} · {lectura.Preguntas.Count} preguntas · {lectura.Version}";
-    }
-
-    public static Lectura Leer(Stream archivo)
+    public async Task<string> Ejecutar(Stream archivo, IReadOnlyCollection<int> origenes, CancellationToken ct)
     {
         using var documento = JsonDocument.Parse(archivo);
-        var origen = documento.RootElement.GetProperty("readings").EnumerateArray()
-            .Single(e => e.GetProperty("id").ToString() == OrigenId.ToString());
+        var fuente = documento.RootElement.GetProperty("readings").EnumerateArray()
+            .ToDictionary(e => int.Parse(e.GetProperty("id").ToString()));
+
+        // Validar el lote completo antes de insertar el primer texto.
+        var lecturas = new List<Lectura>();
+        foreach (var id in origenes.Distinct())
+        {
+            if (!fuente.TryGetValue(id, out var elemento))
+                throw new InvalidDataException($"Falta la lectura {id}.");
+            var lectura = Leer(elemento, id);
+            catalogo.ValidarImportacion(lectura);
+            lecturas.Add(lectura);
+        }
+
+        var resultado = new List<string>();
+        foreach (var lectura in lecturas)
+        {
+            var insertada = await contenidos.Importar(lectura, ct);
+            var estado = insertada ? "Importada" : "Ya existe";
+            resultado.Add($"{estado} · {lectura.Titulo} · {lectura.Preguntas.Count} preguntas · {lectura.Version}");
+        }
+        return string.Join(Environment.NewLine, resultado);
+    }
+
+    private static Lectura Leer(JsonElement origen, int origenId)
+    {
         var datos = origen.Deserialize<Ficha>(JsonSerializerOptions.Web)
-            ?? throw new InvalidDataException("Lectura 20 ausente.");
-        if (datos.Title != "Otavalo, una joya para visitar" || string.IsNullOrWhiteSpace(datos.Typology)
+            ?? throw new InvalidDataException($"Lectura {origenId} ausente.");
+        if (string.IsNullOrWhiteSpace(datos.Title) || string.IsNullOrWhiteSpace(datos.Typology)
             || datos.Text is not { Length: >= 2 } || datos.Text.Any(string.IsNullOrWhiteSpace)
             || !datos.Text[^1].StartsWith("Referencia:", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Revisa el título, los párrafos y la referencia de la lectura 20.");
+            throw new InvalidDataException($"Revisa el título, los párrafos y la referencia de la lectura {origenId}.");
 
         var preguntas = datos.Actividades.Select(Convertir).ToList();
         if (preguntas.Count != 12 || preguntas.Select(p => p.OrigenId).Distinct().Count() != 12
@@ -38,7 +53,7 @@ public sealed class ImportarOtavalo(IContenidos contenidos)
         var version = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(datos)));
         return new Lectura
         {
-            OrigenId = OrigenId, Version = version, Titulo = datos.Title, Tipo = datos.Type,
+            OrigenId = origenId, Version = version, Titulo = datos.Title, Tipo = datos.Type,
             Tipologia = datos.Typology, Parrafos = datos.Text[..^1], Referencia = datos.Text[^1],
             Preguntas = preguntas
         };

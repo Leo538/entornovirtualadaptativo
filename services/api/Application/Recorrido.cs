@@ -1,3 +1,4 @@
+using Archivo.Application.Adaptacion;
 using Archivo.Domain.Evaluacion;
 
 namespace Archivo.Application;
@@ -9,6 +10,9 @@ public sealed class Recorrido(IContenidos contenidos, ISesiones sesiones)
 
     public async Task<SesionDto?> IniciarORetomar(string estudiante, int origenId, CancellationToken ct)
     {
+        // Los otros bancos se abren únicamente con la sesión que asignó el motor.
+        if (origenId != CatalogoPracticas.LecturaInicial)
+            return null;
         var activa = await sesiones.Activa(estudiante, origenId, ct);
         if (activa != null)
             return SesionDto.De(activa);
@@ -24,7 +28,7 @@ public sealed class Recorrido(IContenidos contenidos, ISesiones sesiones)
         if (previa != null)
             return SesionDto.De(previa);
 
-        var lectura = await contenidos.Buscar(ImportarOtavalo.OrigenId, ct);
+        var lectura = await contenidos.Buscar(CatalogoPracticas.LecturaInicial, ct);
         return lectura == null ? null :
             SesionDto.De(await sesiones.ObtenerOCrear(estudiante, lectura, TipoSesion.Diagnostico, ct));
     }

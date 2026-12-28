@@ -1,10 +1,11 @@
+using System.Net;
 using System.Net.Http.Json;
 using Archivo.Application;
 using Archivo.Application.Adaptacion;
 using Archivo.Domain.Adaptacion;
 using Archivo.Domain.Contenido;
 using Archivo.Infrastructure;
-using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -14,89 +15,77 @@ namespace Archivo.Tests;
 public partial class RecorridoPostgresTests
 {
     [ConPostgres]
-    public Task RefuerzaTrasDosAciertos() => ProbarRuta(2, Regla.Refuerzo, 6, 1);
+    public Task RefuerzaTrasDosAciertos() => ProbarRuta(Nivel.Literal, 2, Regla.Refuerzo, UsoActividad.Refuerzo, 1);
 
     [ConPostgres]
-    public Task MantieneTrasTresAciertos() => ProbarRuta(3, Regla.Mantener, 5, 1);
+    public Task MantieneTrasTresAciertos() => ProbarRuta(Nivel.Inferencial, 3, Regla.Mantener, UsoActividad.Practica, 1);
 
     [ConPostgres]
-    public Task AvanzaTrasCuatroAciertos() => ProbarRuta(4, Regla.Avanzar, 7, 2);
+    public Task AvanzaTrasCuatroAciertos() => ProbarRuta(Nivel.Critico, 4, Regla.Avanzar, UsoActividad.Practica, 2);
 
-    private static Task ProbarRuta(int aciertos, Regla regla, int pregunta, int dificultad) =>
+    private static Task ProbarRuta(Nivel dimension, int aciertos, Regla regla, UsoActividad uso, int dificultad) =>
         EnEsquemaTemporal(async (fabrica, db, clave) =>
         {
-            var catalogo = await CrearBancoAislado(db);
-            await using var piloto = fabrica.WithWebHostBuilder(b =>
-                b.ConfigureServices(s => s.AddSingleton(catalogo)));
-            using var alumno = await Entrar(piloto, "alumno10", clave);
-            await CompletarDiagnostico(alumno, Nivel.Literal);
+            using var alumno = await Entrar(fabrica, "alumno10", clave);
+            await CompletarDiagnostico(alumno, dimension);
+            var primera = await Recomendar(alumno);
+            Assert.Equal("ApoyoInicial", primera.Regla);
             var vistos = new HashSet<Item>();
             for (var i = 0; i < 5; i++)
             {
                 var asignada = await Recomendar(alumno);
                 Assert.Equal(i == 0 ? "ApoyoInicial" : "PracticaAdicional", asignada.Regla);
+                Assert.Equal(primera.Habilidad, asignada.Habilidad);
                 var abierta = await Confirmar(alumno, asignada.SesionId!.Value);
                 var p = Assert.Single(abierta.Pendientes);
                 Assert.True(vistos.Add(new(abierta.Lectura.Id, p.Id)));
-                var envio = new EnvioDto(Guid.NewGuid(), p.Id, i < aciertos ? "A" : "B");
+                var correcta = await db.Lecturas.Where(l => l.Version == abierta.Lectura.Version)
+                    .SelectMany(l => l.Preguntas).Where(pregunta => pregunta.OrigenId == p.Id)
+                    .Select(pregunta => pregunta.Clave).SingleAsync();
+                var codigo = i < aciertos ? correcta : p.Opciones.First(o => o.Codigo != correcta).Codigo;
+                var envio = new EnvioDto(Guid.NewGuid(), p.Id, codigo);
                 (await alumno.PostAsJsonAsync($"/api/sesiones/{abierta.Id}/respuestas", envio)).EnsureSuccessStatusCode();
+
+                if (i == 0)
+                {
+                    // El esquema tenía solo Otavalo. Incorporar el piloto debe reactivar la ruta.
+                    Assert.Equal("SinContenido", (await Recomendar(alumno)).Estado);
+                    await ImportarPiloto(fabrica, db);
+                    Assert.Equal(HttpStatusCode.NotFound,
+                        (await alumno.PostAsync("/api/lecturas/3/sesion", null)).StatusCode);
+                }
             }
-            using var retorno = await Entrar(piloto, "alumno10", clave);
+            using var retorno = await Entrar(fabrica, "alumno10", clave);
             var siguiente = await Recomendar(retorno);
             Assert.Equal(regla.ToString(), siguiente.Regla);
             Assert.Equal(dificultad, siguiente.Dificultad);
             var actividad = await Confirmar(retorno, siguiente.SesionId!.Value);
-            Assert.Equal(pregunta, Assert.Single(actividad.Pendientes).Id);
+            var item = new Item(actividad.Lectura.Id, Assert.Single(actividad.Pendientes).Id);
+            Assert.DoesNotContain(item, vistos);
+            var lecturas = await db.Lecturas.Include(l => l.Preguntas).AsNoTracking().ToListAsync();
+            var ficha = CatalogoPracticas.Piloto.Disponibles(lecturas).Single(a => a.Item == item);
+            Assert.Equal(uso, ficha.Uso);
+            Assert.Equal(dimension, ficha.Objetivo.Dimension);
             var actual = await db.Decisiones.AsNoTracking().SingleAsync(d => d.Vigente);
             var evidencia = Assert.Single(actual.Evidencia.Practica);
             Assert.Equal(5, evidencia.Respuestas.Length);
-            Assert.Equal(2, evidencia.Lecturas);
+            Assert.Equal(5, evidencia.Lecturas);
             Assert.Equal(aciertos, evidencia.Aciertos);
-            Assert.Equal(6, await db.Decisiones.CountAsync());
+            Assert.Equal(7, await db.Decisiones.CountAsync());
         });
 
-    // Dos lecturas ficticias del esquema de prueba. Nunca se incorporan al catálogo de la aplicación.
-    private static async Task<CatalogoPracticas> CrearBancoAislado(ArchivoDb db)
+    private static async Task ImportarPiloto(WebApplicationFactory<Program> fabrica, ArchivoDb db)
     {
-        var nivel = new Objetivo(Habilidad.LocalizarDatos, 1);
-        var fichas = new List<FichaPractica>();
-        foreach (var id in new[] { 101, 102 })
+        await using var scope = fabrica.Services.CreateAsyncScope();
+        var importador = scope.ServiceProvider.GetRequiredService<ImportarCatalogo>();
+        var origenes = CatalogoPracticas.Piloto.Origenes;
+        for (int i = 0; i < 2; i++)
         {
-            var lectura = new Lectura
-            {
-                OrigenId = id, Version = $"prueba-{id}", Titulo = $"Prueba {id}",
-                Tipo = "Prueba", Tipologia = "Descriptivo", Parrafos = ["Texto"], Referencia = "Prueba"
-            };
-            void Agregar(int numero, UsoActividad uso, int dificultad = 1)
-            {
-                lectura.Preguntas.Add(new Pregunta
-                {
-                    OrigenId = numero, Nivel = Nivel.Literal, Consigna = $"Pregunta {numero}",
-                    Clave = "A", Justificacion = "Prueba",
-                    Opciones = [new() { Codigo = "A", Texto = "Sí" }, new() { Codigo = "B", Texto = "No" }]
-                });
-                var actividad = new Actividad(new(id, numero), nivel with { Dificultad = dificultad },
-                    uso, dificultad == 1 ? [] : [nivel]);
-                fichas.Add(new(lectura.Version, actividad));
-            }
-
-            Agregar(1, id == 101 ? UsoActividad.Entrada : UsoActividad.Practica);
-            if (id == 101)
-            {
-                Agregar(2, UsoActividad.Practica);
-                Agregar(3, UsoActividad.Practica);
-                Agregar(4, UsoActividad.Practica);
-                Agregar(5, UsoActividad.Practica);
-                Agregar(6, UsoActividad.Refuerzo);
-                Agregar(7, UsoActividad.Practica, 2);
-            }
-            else
-            {
-                Agregar(2, UsoActividad.Practica);
-            }
-            db.Lecturas.Add(lectura);
+            await using var fuente = File.OpenRead(RutaCatalogo);
+            await importador.Ejecutar(fuente, origenes, default);
         }
-        await db.SaveChangesAsync();
-        return new(fichas.ToArray());
+        Assert.Equal(origenes.Length, await db.Lecturas.CountAsync());
+        Assert.Equal(origenes.Length * 12, await db.Set<Pregunta>().CountAsync());
+        Assert.Equal(origenes.Length * 48, await db.Set<Opcion>().CountAsync());
     }
 }

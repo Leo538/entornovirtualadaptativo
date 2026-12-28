@@ -28,6 +28,9 @@ public sealed class ConPostgresAttribute : FactAttribute
 
 public partial class RecorridoPostgresTests
 {
+    private static readonly string RutaCatalogo =
+        Path.Combine(AppContext.BaseDirectory, "../../../../datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json");
+
     private const string Inicio = "/api/lecturas/20/sesion";
 
     [ConPostgres]
@@ -75,19 +78,18 @@ public partial class RecorridoPostgresTests
         var db = scope.ServiceProvider.GetRequiredService<ArchivoDb>();
         await db.Database.MigrateAsync();
         Assert.Empty(await db.Lecturas.ToListAsync());
-        var ruta = Path.Combine(AppContext.BaseDirectory, "../../../../datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json");
-        var importador = scope.ServiceProvider.GetRequiredService<ImportarOtavalo>();
+        var importador = scope.ServiceProvider.GetRequiredService<ImportarCatalogo>();
         for (int i = 0; i < 2; i++)
         {
-            await using var fuente = File.OpenRead(ruta);
-            await importador.Ejecutar(fuente, default);
+            await using var fuente = File.OpenRead(RutaCatalogo);
+            await importador.Ejecutar(fuente, [20], default);
         }
         db.ChangeTracker.Clear();
         var lectura = await db.Lecturas.Include(l => l.Preguntas).ThenInclude(p => p.Opciones).AsSplitQuery().SingleAsync();
         Assert.Equal(20, lectura.OrigenId);
         Assert.Equal(12, await db.Set<Pregunta>().CountAsync());
         Assert.Equal(48, await db.Set<Opcion>().CountAsync());
-        using var original = JsonDocument.Parse(await File.ReadAllTextAsync(ruta));
+        using var original = JsonDocument.Parse(await File.ReadAllTextAsync(RutaCatalogo));
         var ficha = original.RootElement.GetProperty("readings").EnumerateArray()
             .Single(l => l.GetProperty("id").GetInt32() == 20);
         Assert.Equal(ficha.GetProperty("title").GetString(), lectura.Titulo);

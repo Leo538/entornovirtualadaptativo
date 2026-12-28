@@ -17,8 +17,10 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
 
         // También cubre diagnósticos finalizados antes de instalar el motor.
         var decision = await db.Decisiones.Include(d => d.Practica!).ThenInclude(p => p.Lectura)
-            .SingleOrDefaultAsync(d => d.DiagnosticoId == diagnostico.Id && d.Vigente, ct)
-            ?? await Guardar(diagnostico, null, ct);
+            .SingleOrDefaultAsync(d => d.DiagnosticoId == diagnostico.Id && d.Vigente, ct);
+        // Una asignación pendiente es estable. Solo una espera por contenido admite otra búsqueda.
+        if (decision?.SesionId == null)
+            decision = await Guardar(diagnostico, decision, ct);
         await transaccion.CommitAsync(ct);
         return decision;
     }
@@ -36,9 +38,7 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
             ?? throw new InvalidOperationException("Falta el diagnóstico de la práctica asignada.");
         var previa = await db.Decisiones.SingleAsync(d => d.DiagnosticoId == diagnostico.Id &&
             d.Vigente && d.SesionId == sesion.Id, ct);
-        previa.Archivar();
-        await db.SaveChangesAsync(ct);
-        await Guardar(diagnostico, previa.Objetivo, ct);
+        await Guardar(diagnostico, previa, ct);
     }
 
     private Task<Sesion?> BloquearDiagnostico(string estudiante, CancellationToken ct) =>
@@ -47,13 +47,21 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
             AND "Tipo" = 'Diagnostico' AND "TerminadaEn" IS NOT NULL FOR UPDATE
             """).Include(s => s.Perfil).AsSplitQuery().SingleOrDefaultAsync(ct);
 
-    private async Task<Decision> Guardar(Sesion diagnostico, Objetivo? anterior, CancellationToken ct)
+    private async Task<Decision> Guardar(Sesion diagnostico, Decision? previa, CancellationToken ct)
     {
+        var anterior = previa is { SesionId: null, Evidencia.Perfil.Length: > 0 } ? null : previa?.Objetivo;
         var versiones = catalogo.Versiones;
         var lecturas = await db.Lecturas.Where(l => versiones.Contains(l.Version))
             .Include(l => l.Preguntas).ToListAsync(ct);
         var historial = anterior.HasValue ? await Historial(diagnostico.EstudianteId, ct) : [];
         var decision = asignar.Resolver(diagnostico, anterior, historial, lecturas);
+        if (previa != null)
+        {
+            if (previa.SesionId == null && decision.SesionId == null)
+                return previa;
+            previa.Archivar();
+            await db.SaveChangesAsync(ct);
+        }
         db.Decisiones.Add(decision);
         await db.SaveChangesAsync(ct);
         return decision;

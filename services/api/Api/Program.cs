@@ -22,7 +22,7 @@ servicios.AddScoped<Repositorio>();
 servicios.AddScoped<IContenidos>(p => p.GetRequiredService<Repositorio>());
 servicios.AddScoped<ISesiones>(p => p.GetRequiredService<Repositorio>());
 servicios.AddScoped<Recorrido>();
-servicios.AddScoped<ImportarOtavalo>();
+servicios.AddScoped<ImportarCatalogo>();
 servicios.AddOpenApi();
 servicios.AddAuthentication(BearerTokenDefaults.AuthenticationScheme)
     .AddBearerToken(o => o.BearerTokenExpiration = TimeSpan.FromHours(8));
@@ -45,8 +45,8 @@ if (comando != null)
         if (args.Length != 2)
             throw new ArgumentException("Uso: importar <ruta del catálogo JSON>");
         await using var archivo = File.OpenRead(args[1]);
-        Console.WriteLine(await proveedor.GetRequiredService<ImportarOtavalo>()
-            .Ejecutar(archivo, CancellationToken.None));
+        Console.WriteLine(await proveedor.GetRequiredService<ImportarCatalogo>()
+            .Ejecutar(archivo, proveedor.GetRequiredService<CatalogoPracticas>().Origenes, CancellationToken.None));
     }
     return;
 }
