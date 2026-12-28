@@ -134,3 +134,20 @@ El atril usa la lectura 20 de la API. La encuesta, los demás puestos y
 las otras salas conservan su comportamiento de demostración. Las marcas
 del libro y el avatar se guardan en el dispositivo. El motor adaptativo y
 el panel docente quedan para incrementos posteriores.
+
+## Pruebas de Godot sin conexión
+
+Con Godot 4.8 disponible como `godot` en el PATH, ejecuta desde la raíz
+del repositorio los siguientes comandos.
+
+```powershell
+godot --headless --path apps/estudiante --import
+godot --headless --path apps/estudiante --script res://pruebas/diagnostico.gd
+godot --headless --path apps/estudiante --script res://pruebas/recorrido.gd
+```
+
+La prueba del diagnóstico simula la respuesta del servidor para comprobar
+la reanudación con pista, el reenvío después de un fallo, la corrección y
+la recuperación del resumen. La prueba de recorrido cubre el ingreso y la
+navegación. Ambas deben terminar con cero fallos. Para probar la persistencia
+real, sigue la [guía de integración con PostgreSQL](services/api/README.md).
