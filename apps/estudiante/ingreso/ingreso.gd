@@ -13,6 +13,7 @@ const SALAS := {
 var servicio: ServicioAcceso
 var perfil: PerfilEstudiante
 var depuracion: MenuDepuracion
+var ruta: RutaDiagnostico
 @onready var pantalla: Node = $Login
 
 
@@ -46,11 +47,6 @@ func _continuar() -> void:
 		var encuesta := ENCUESTA.instantiate() as Encuesta
 		encuesta.respondida.connect(_responder)
 		_mostrar(encuesta)
-	elif servicio is ClienteLecturas:
-		var diagnostico := DIAGNOSTICO.instantiate() as DiagnosticoInicial
-		diagnostico.continuar.connect(_entrar_en_biblioteca)
-		_mostrar(diagnostico)
-		diagnostico.iniciar(servicio as ClienteLecturas)
 	else:
 		_entrar_en_biblioteca()
 
@@ -62,6 +58,17 @@ func _entrar_en_biblioteca() -> void:
 		depuracion.destino_solicitado.connect(_abrir_sala)
 		depuracion.acceso_cambiado.connect(_actualizar_puertas)
 	_abrir_vestibulo()
+
+
+func _abrir_diagnostico() -> void:
+	if ruta == null or ruta.fase not in [RutaDiagnostico.Fase.ACTIVIDADES, RutaDiagnostico.Fase.COMPLETADO]:
+		return
+	if depuracion != null:
+		depuracion.hide()
+	var diagnostico := DIAGNOSTICO.instantiate() as DiagnosticoInicial
+	diagnostico.continuar.connect(_abrir_vestibulo)
+	_mostrar(diagnostico)
+	diagnostico.iniciar(servicio as ClienteLecturas)
 
 
 func _mostrar(siguiente: Node) -> void:
@@ -77,7 +84,12 @@ func _abrir_vestibulo(origen: StringName = &"") -> void:
 	vestibulo.configurar(perfil.personaje, origen)
 	vestibulo.entrada_solicitada.connect(_abrir_sala)
 	_mostrar(vestibulo)
+	if servicio is ClienteLecturas:
+		ruta = RutaDiagnostico.new()
+		vestibulo.indicador.seguir_ruta(ruta)
+		ruta.consultar(servicio as ClienteLecturas)
 	if depuracion != null:
+		depuracion.show()
 		_actualizar_puertas(depuracion.todas_habilitadas)
 
 
@@ -97,7 +109,8 @@ func _abrir_sala(destino: StringName, puerta: StringName = &"") -> void:
 	var sala := escena.instantiate() as Biblioteca
 	sala.configurar(perfil.personaje, perfil.caso)
 	if destino == &"lecturas" and servicio is ClienteLecturas:
-		sala.conectar_lecturas(servicio as ClienteLecturas, perfil.estudiante_id)
+		sala.conectar_lecturas(servicio as ClienteLecturas, perfil.estudiante_id, ruta)
+		sala.diagnostico_solicitado.connect(_abrir_diagnostico)
 	var origen := destino if puerta.is_empty() else puerta
 	sala.regreso_solicitado.connect(_abrir_vestibulo.bind(origen))
 	_mostrar(sala)

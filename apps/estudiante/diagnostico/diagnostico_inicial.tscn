@@ -59,6 +59,14 @@ text = "Volver a conectar"
 custom_minimum_size = Vector2(0, 44)
 mouse_default_cursor_shape = 2
 
+[node name="Volver" type="Button" parent="Desplazamiento/Centro/Estado/Contenido"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Alternativa"
+text = "Volver a la biblioteca"
+custom_minimum_size = Vector2(0, 44)
+mouse_default_cursor_shape = 2
+
 [node name="Evaluacion" type="PanelContainer" parent="Desplazamiento/Centro"]
 unique_name_in_owner = true
 visible = false

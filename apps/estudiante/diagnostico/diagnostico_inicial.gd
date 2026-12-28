@@ -24,6 +24,7 @@ func _ready() -> void:
 	cuestionario.resultado_mostrado.connect(_enfocar_pie)
 	resumen.continuar.connect(continuar.emit)
 	%Recargar.pressed.connect(_recuperar)
+	%Volver.pressed.connect(continuar.emit)
 	%Pista.pressed.connect(_pedir_pista)
 	%Corregir.pressed.connect(_mostrar_pregunta.bind(2))
 	%Pie.resized.connect(_ajustar_pie)
@@ -39,6 +40,7 @@ func _recuperar() -> void:
 	%Estado.show()
 	%Mensaje.text = "Recuperando tu avance…"
 	%Recargar.hide()
+	%Volver.hide()
 	var respuesta := await _cliente.recuperar_diagnostico()
 	if not respuesta.correcto():
 		%Mensaje.text = "No pudimos cargar el diagnóstico. Comprueba tu conexión."
@@ -47,6 +49,7 @@ func _recuperar() -> void:
 		elif respuesta.codigo == 401:
 			%Mensaje.text = "Tu sesión caducó. Vuelve a iniciar sesión."
 		%Recargar.show()
+		%Volver.show()
 		%Recargar.grab_focus()
 		return
 	var datos := respuesta.datos
@@ -55,6 +58,12 @@ func _recuperar() -> void:
 		resumen.mostrar(datos.perfil)
 		resumen.show()
 		desplazamiento.scroll_vertical = 0
+		return
+	if datos.pendientes.is_empty():
+		%Estado.show()
+		%Mensaje.text = "Termina la lectura en el atril antes de empezar las actividades."
+		%Volver.show()
+		%Volver.grab_focus()
 		return
 	_sesion = datos.id
 	_pendientes = datos.pendientes

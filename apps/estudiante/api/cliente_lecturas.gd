@@ -53,7 +53,15 @@ func autenticar(usuario: String, clave: String) -> String:
 
 
 func recuperar_diagnostico() -> Resultado:
+	return await _solicitar("/diagnostico", HTTPClient.METHOD_GET)
+
+
+func abrir_lectura_inicial() -> Resultado:
 	return await _solicitar("/diagnostico", HTTPClient.METHOD_POST)
+
+
+func finalizar_lectura(sesion: String) -> Resultado:
+	return await _solicitar("/sesiones/%s/lectura-finalizada" % sesion.uri_encode(), HTTPClient.METHOD_PUT)
 
 
 func pedir_ayuda(sesion: String, pregunta_id: int) -> Resultado:
