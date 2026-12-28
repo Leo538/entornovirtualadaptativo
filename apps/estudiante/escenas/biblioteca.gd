@@ -100,7 +100,18 @@ func _diagnostico_pendiente() -> bool:
 
 func _actualizar_ruta() -> void:
 	var mesa := _diagnostico_pendiente() or not hud.recorrido.actividad_en_mesa.is_empty()
-	mapa.get_node("Rotulos/Mesa").texto = "Mesa de análisis" if mesa else "Tutor"
+	if atril != null:
+		mapa.get_node("Rotulos/Mesa").texto = "Mesa de análisis" if mesa else "Tutor"
+	_actualizar_aviso()
+
+
+func iniciar_asignacion() -> void:
+	if _diagnostico_pendiente() and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
+		diagnostico_solicitado.emit()
+		return
+	expediente_abierto = true
+	jugador.set_physics_process(false)
+	hud.abrir_asignacion(_ruta.asignacion.get("sesionId", ""))
 	_actualizar_aviso()
 
 
@@ -108,6 +119,16 @@ func _actualizar_aviso() -> void:
 	$Salida/Cartel.visible = not cerca_de_salida and punto_cercano == null
 	if cerca_de_salida:
 		hud.mostrar_aviso("E · Volver al vestíbulo")
+	elif _cliente != null and atril == null:
+		if _ruta.destino != &"taller":
+			hud.mostrar_aviso("Vuelve a la bitácora para ver tu próxima tarea")
+		elif punto_cercano == estacion_actividad:
+			var pendiente: bool = _ruta.asignacion.get("fase") == "Actividades" or not hud.recorrido.actividad_en_mesa.is_empty()
+			hud.mostrar_aviso("E · Continuar actividad" if pendiente else "E · Abrir refuerzo")
+		elif punto_cercano == puesto_consulta:
+			hud.mostrar_aviso("E · Consultar al tutor")
+		else:
+			hud.mostrar_aviso("Mesa de práctica al centro · Ayuda en el tablero")
 	elif punto_cercano == null:
 		if not hud.recorrido.actividad_en_mesa.is_empty():
 			hud.mostrar_aviso("Ve a la mesa de análisis, a la derecha")
@@ -147,6 +168,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 			regreso_solicitado.emit()
 		elif punto_cercano != null:
 			get_viewport().set_input_as_handled()
+			if not expediente_abierto and _cliente != null and atril == null:
+				if _ruta.destino != &"taller":
+					return
+				if punto_cercano == estacion_actividad:
+					iniciar_asignacion()
+					return
 			if not expediente_abierto and _diagnostico_pendiente() and punto_cercano != atril:
 				if punto_cercano == puesto_consulta and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
 					diagnostico_solicitado.emit()

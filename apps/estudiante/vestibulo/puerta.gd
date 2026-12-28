@@ -12,6 +12,7 @@ const CERRADA := preload("res://recursos/vestibulo/puerta_cerrada.png")
 
 var estado: Estado = Estado.PENDIENTE
 var mensaje: String
+var recomendada := false
 var permiso_temporal := false:
 	set(valor):
 		permiso_temporal = valor
@@ -31,9 +32,10 @@ func _ready() -> void:
 	punto.proximidad_cambiada.connect(proximidad_cambiada.emit)
 
 
-func configurar(nombre: String, acceso: Estado, aviso: String = "") -> void:
+func configurar(nombre: String, acceso: Estado, aviso: String = "", destacar: bool = false) -> void:
 	placa.get_node("Nombre").text = nombre
 	estado = acceso
+	recomendada = destacar
 	mensaje = aviso
 	_actualizar_estado()
 
@@ -41,6 +43,6 @@ func configurar(nombre: String, acceso: Estado, aviso: String = "") -> void:
 func _actualizar_estado() -> void:
 	$Imagen.texture = ABIERTA if disponible else CERRADA
 	# La prueba permite cruzar otras puertas sin cambiar la recomendación.
-	$LuzDeRuta.visible = estado == Estado.DISPONIBLE
-	placa.theme_type_variation = &"ZonaRuta" if estado == Estado.DISPONIBLE else &"Zona"
+	$LuzDeRuta.visible = recomendada
+	placa.theme_type_variation = &"ZonaRuta" if recomendada else &"Zona"
 	punto.tono = "Turquesa" if disponible else "Dorado"

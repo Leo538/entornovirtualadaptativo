@@ -3,6 +3,10 @@ extends Node2D
 
 signal entrada_solicitada(destino: StringName, puerta: StringName)
 
+var _cliente: ClienteLecturas
+var _ruta: RutaDiagnostico
+@onready var bitacora: Bitacora = $Bitacora
+
 var personaje: String
 var origen: StringName
 var puerta_cercana: Puerta:
@@ -31,6 +35,39 @@ func _ready() -> void:
 	_ajustar_camara()
 
 
+func seguir_ruta(ruta: RutaDiagnostico, cliente: ClienteLecturas) -> void:
+	_ruta = ruta
+	_cliente = cliente
+	indicador.seguir_ruta(ruta)
+	ruta.actualizada.connect(_orientar)
+	$PuntoBitacora.proximidad_cambiada.connect(_acercarse)
+	bitacora.cerrada.connect(_cerrar_bitacora)
+	bitacora.iniciar.connect(_iniciar)
+
+
+func _orientar() -> void:
+	accesos.orientar(_ruta.destino)
+	if bitacora.visible:
+		bitacora.presentar(_ruta)
+
+
+func _acercarse(cerca: bool) -> void:
+	indicador.junto_a_bitacora = cerca
+	indicador.mostrar_acceso(false)
+
+
+func _cerrar_bitacora() -> void:
+	bitacora.hide()
+	jugador.set_physics_process(true)
+
+
+func _iniciar() -> void:
+	var destino := _ruta.destino
+	_cerrar_bitacora()
+	if not destino.is_empty():
+		entrada_solicitada.emit(destino, &"Bitacora")
+
+
 func _ajustar_camara() -> void:
 	var suelo: Sprite2D = $MapaVestibulo/Suelo
 	var limites := suelo.global_transform * suelo.get_rect()
@@ -49,6 +86,18 @@ func habilitar_paso_temporal(habilitado: bool) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	if bitacora.visible:
+		if evento.is_action_pressed("ui_cancel") or evento.is_action_pressed("interactuar"):
+			get_viewport().set_input_as_handled()
+			_cerrar_bitacora()
+		return
+	if indicador.junto_a_bitacora and evento.is_action_pressed("interactuar"):
+		get_viewport().set_input_as_handled()
+		jugador.set_physics_process(false)
+		bitacora.presentar(_ruta)
+		if _ruta.fase == RutaDiagnostico.Fase.SIN_CONEXION or _ruta.asignacion.get("estado") == "Error":
+			_ruta.consultar(_cliente)
+		return
 	if puerta_cercana == null or not evento.is_action_pressed("interactuar"):
 		return
 	get_viewport().set_input_as_handled()

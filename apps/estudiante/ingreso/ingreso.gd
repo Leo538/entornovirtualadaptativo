@@ -86,7 +86,7 @@ func _abrir_vestibulo(origen: StringName = &"") -> void:
 	_mostrar(vestibulo)
 	if servicio is ClienteLecturas:
 		ruta = RutaDiagnostico.new()
-		vestibulo.indicador.seguir_ruta(ruta)
+		vestibulo.seguir_ruta(ruta, servicio as ClienteLecturas)
 		ruta.consultar(servicio as ClienteLecturas)
 	if depuracion != null:
 		depuracion.show()
@@ -108,12 +108,15 @@ func _abrir_sala(destino: StringName, puerta: StringName = &"") -> void:
 		return
 	var sala := escena.instantiate() as Biblioteca
 	sala.configurar(perfil.personaje, perfil.caso)
-	if destino == &"lecturas" and servicio is ClienteLecturas:
+	var asignada := ruta != null and ruta.destino == destino
+	if servicio is ClienteLecturas and (destino == &"lecturas" or asignada):
 		sala.conectar_lecturas(servicio as ClienteLecturas, perfil.estudiante_id, ruta)
 		sala.diagnostico_solicitado.connect(_abrir_diagnostico)
-	var origen := destino if puerta.is_empty() else puerta
+	var origen := destino if puerta.is_empty() or puerta == &"Bitacora" else puerta
 	sala.regreso_solicitado.connect(_abrir_vestibulo.bind(origen))
 	_mostrar(sala)
+	if puerta == &"Bitacora" and asignada:
+		sala.iniciar_asignacion()
 
 
 func _elegir_personaje(personaje: String) -> void:

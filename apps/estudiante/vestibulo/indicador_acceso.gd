@@ -3,6 +3,7 @@ extends CanvasLayer
 
 var _ruta: RutaDiagnostico
 var _cerca := false
+var junto_a_bitacora := false
 
 
 func _ready() -> void:
@@ -27,7 +28,9 @@ func mostrar_acceso(cerca: bool) -> void:
 	%Texto.autowrap_mode = TextServer.AUTOWRAP_OFF
 	%Texto.theme_type_variation = &"TextoHud"
 	%Texto.text = "E · Entrar" if cerca else ""
-	if not cerca and _ruta != null:
+	if junto_a_bitacora:
+		%Texto.text = "E · Consultar bitácora"
+	elif not cerca and _ruta != null:
 		%Texto.text = _ruta.guia_vestibulo()
 		%Texto.theme_type_variation = &"CampoTitulo"
 	$Centro.offset_top = -14.0

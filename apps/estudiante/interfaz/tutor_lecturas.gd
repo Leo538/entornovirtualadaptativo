@@ -4,6 +4,7 @@ extends PanelContainer
 
 signal practica_solicitada(sesion_id: String)
 
+var _sala: EjercicioEvidencia.Modalidad
 var _cliente: ClienteLecturas
 var _sesion := ""
 var _consulta := 0
@@ -19,12 +20,13 @@ func _invalidar_consulta() -> void:
 		_consulta += 1
 
 
-func consultar(cliente: ClienteLecturas) -> void:
+func consultar(cliente: ClienteLecturas, sala: EjercicioEvidencia.Modalidad) -> void:
 	_cliente = cliente
+	_sala = sala
 	_consulta += 1
 	var solicitud := _consulta
 	_sesion = ""
-	%Dimension.text = "SALA DE LECTURAS  ·  TUTOR"
+	%Dimension.text = "ORIENTACIÓN DEL TUTOR"
 	%TituloPractica.text = "Tu próxima práctica"
 	%MensajePractica.text = "Consultando tu avance…"
 	%MotivoPractica.hide()
@@ -52,6 +54,18 @@ func _presentar(datos: Dictionary) -> void:
 	if datos.estado == "SinContenido":
 		%TituloPractica.text = "Sin práctica disponible"
 		return
+	var taller := _sala == EjercicioEvidencia.Modalidad.TALLER
+	var destino := StringName(datos.get("destino", "lecturas"))
+	if destino != (&"taller" if taller else &"lecturas"):
+		%TituloPractica.text = "Tu práctica está en otra sala"
+		%MotivoPractica.text = RutaDiagnostico.SALAS.get(destino, "Consulta la bitácora")
+		return
+	var estrategias := {
+		"LocalizarDatos": "Identifica qué dato te piden y busca la frase donde aparece.",
+		"InferirSignificado": "Vuelve a leer las frases cercanas y relaciona dos pistas.",
+		"EvaluarFuncion": "Piensa qué perdería el texto si quitaras ese recurso."
+	}
+	%MotivoPractica.text = estrategias.get(datos.get("habilidad", ""), datos.motivo)
 	_sesion = datos.sesionId
 	%TituloPractica.text = datos.titulo
 	_mostrar_accion("Continuar actividad" if datos.fase == "Actividades" else "Abrir práctica")
@@ -65,6 +79,6 @@ func _mostrar_accion(texto: String) -> void:
 
 func _abrir() -> void:
 	if _sesion.is_empty():
-		consultar(_cliente)
+		consultar(_cliente, _sala)
 	else:
 		practica_solicitada.emit(_sesion)

@@ -50,6 +50,10 @@ func _ready() -> void:
 	_ajustar()
 
 
+func indicar_sala(nombre: String) -> void:
+	$Centro/Mesa/Cabecera/Sala.text = nombre
+
+
 func abrir(lectura: LecturaCatalogo, sesion_lectura: String = "") -> void:
 	_detener_animaciones()
 	_sesion_lectura = sesion_lectura

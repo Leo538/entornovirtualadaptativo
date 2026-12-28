@@ -13,16 +13,23 @@ func _ready() -> void:
 
 
 # La ruta se determina por sala. Varias puertas pueden llevar al mismo destino.
-func _configurar_ruta(puerta: Puerta) -> void:
+func orientar(destino: StringName) -> void:
+	for puerta: Puerta in get_children():
+		_configurar_ruta(puerta, destino)
+
+
+func _configurar_ruta(puerta: Puerta, destino: StringName = &"lecturas") -> void:
+	var elegida := puerta.destino == destino
+	var acceso := Puerta.Estado.DISPONIBLE if elegida else Puerta.Estado.PENDIENTE
 	match puerta.destino:
 		&"lecturas":
-			puerta.configurar("Lecturas", Puerta.Estado.DISPONIBLE)
+			puerta.configurar("Lecturas", Puerta.Estado.DISPONIBLE, "", elegida)
 		&"taller":
-			puerta.configurar("Taller", Puerta.Estado.PENDIENTE,
-					"El taller se abrirá al comenzar la práctica guiada.")
+			puerta.configurar("Taller", acceso,
+					"El taller se abrirá al comenzar la práctica guiada.", elegida)
 		&"casos_integrados":
-			puerta.configurar("Casos integrados", Puerta.Estado.PENDIENTE,
-					"Los casos integrados se habilitarán según tu desempeño en las lecturas.")
+			puerta.configurar("Casos integrados", acceso,
+					"Los casos integrados se habilitarán según tu desempeño en las lecturas.", elegida)
 
 
 func habilitar_paso_temporal(habilitado: bool) -> void:

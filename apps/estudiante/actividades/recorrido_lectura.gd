@@ -202,6 +202,7 @@ func _responder(codigo: String) -> void:
 	_envio = {}
 	if not _recomendada.is_empty() and _pendientes.is_empty():
 		actividad_en_mesa = ""
+		_ruta.actualizar_practica(_cliente)
 		cambio_de_practica.emit()
 	_preguntas.mostrar_recibo(respuesta.datos, _pendientes.is_empty())
 	_libro.habilitar_actividades(_pendientes.is_empty())

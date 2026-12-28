@@ -8,6 +8,9 @@
 
 [ext_resource type="Script" path="res://vestibulo/accesos.gd" id="6_accesos"]
 
+[ext_resource type="PackedScene" path="res://escenas/punto_interaccion.tscn" id="7_punto"]
+[ext_resource type="PackedScene" path="res://vestibulo/bitacora.tscn" id="8_ficha"]
+
 [node name="Vestibulo" type="Node2D"]
 script = ExtResource("1_vestibulo")
 
@@ -56,3 +59,9 @@ limit_right = 2304
 limit_bottom = 1408
 
 [node name="IndicadorAcceso" parent="." instance=ExtResource("5_indicador")]
+
+[node name="PuntoBitacora" parent="." instance=ExtResource("7_punto")]
+position = Vector2(1420, 1230)
+scale = Vector2(3.2, 3.2)
+
+[node name="Bitacora" parent="." instance=ExtResource("8_ficha")]

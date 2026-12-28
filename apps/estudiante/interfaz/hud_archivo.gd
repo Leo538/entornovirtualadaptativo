@@ -38,6 +38,9 @@ func _ajustar_lectura() -> void:
 func mostrar_caso(asignado: CatalogoCasos.Caso, tipo: EjercicioEvidencia.Modalidad) -> void:
 	caso = asignado
 	modalidad = tipo
+	if tipo == EjercicioEvidencia.Modalidad.TALLER:
+		libro.indicar_sala("Taller de lectura")
+		recorrido.get_node("Contenido/Sala").text = "TALLER DE LECTURA"
 	actividad.preparar(caso, modalidad)
 	_preparar_lectura()
 
@@ -67,6 +70,11 @@ func _ubicar_aviso() -> void:
 	# El letrero de la salida está en la parte inferior, a la izquierda del centro.
 	var ancho := get_viewport().get_visible_rect().size.x
 	%Aviso.size_flags_horizontal = Control.SIZE_SHRINK_END if ancho >= 780 else Control.SIZE_SHRINK_CENTER
+
+
+func abrir_asignacion(sesion: String) -> void:
+	%Expediente.show()
+	recorrido.iniciar(sesion)
 
 
 func abrir_documento(lectura: LecturaCatalogo) -> void:
@@ -115,9 +123,9 @@ func mostrar_expediente(abierto: bool, practicar: bool = false, consultar: bool 
 	%Expediente.visible = abierto
 	if abierto:
 		if consultar and recorrido.configurado():
-			if recorrido.actividad_en_mesa.is_empty():
+			if recorrido.actividad_en_mesa.is_empty() or modalidad == EjercicioEvidencia.Modalidad.TALLER:
 				_mostrar_vista(tutor)
-				tutor.consultar(_cliente)
+				tutor.consultar(_cliente, modalidad)
 			else:
 				recorrido.iniciar(recorrido.actividad_en_mesa)
 		elif practicar:
