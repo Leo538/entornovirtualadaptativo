@@ -105,11 +105,25 @@ func _probar_bitacora() -> void:
 	cliente.fase = "Completado"
 	ruta.actualizar_practica(cliente)
 	_comprobar(not boton.visible and ruta.destino.is_empty(), "Se ofreció una tarea inexistente.")
+	var salir := ficha.get_node("%Cerrar") as Button
+	_comprobar(salir.is_visible_in_tree() and not salir.disabled, "Falta salir al agotarse el catálogo.")
+	salir.pressed.emit()
+	_comprobar(not ficha.visible, "La bitácora debe devolver el control al estudiante.")
 	vestibulo.queue_free()
 	await process_frame
 
 
+func _probar_fuentes() -> void:
+	var libro := LecturaCatalogo.desde_api({
+		"id": 1001, "titulo": "Comparación", "tipologia": "Expediente",
+		"parrafos": ["A · Inicio", "A · Dato", "B · Inicio", "B · Dato"], "referencia": "Fuentes"
+	})
+	_comprobar(libro.inicio_b > 0 and libro.paginas[libro.inicio_b].begins_with("B ·"),
+			"Las fuentes deben tener páginas de inicio independientes.")
+
+
 func _probar() -> void:
+	_probar_fuentes()
 	create_timer(10).timeout.connect(func() -> void: quit(1))
 	await _probar_bitacora()
 	var cliente := ClientePrueba.new(root)
@@ -121,9 +135,12 @@ func _probar() -> void:
 	_comprobar(abrir.text == "Reintentar", "Se debe poder recuperar una consulta fallida.")
 	cliente.sin_conexion = false
 	abrir.pressed.emit()
-	_comprobar(abrir.text == "Abrir práctica" and hud.get_node("%PerfilLector").is_visible_in_tree(),
-			"El tutor debe ofrecer la práctica y el perfil.")
-	abrir.pressed.emit()
+	_comprobar(not abrir.visible and hud.get_node("%PerfilLector").is_visible_in_tree(),
+			"El tutor no debe duplicar el libro.")
+	hud.mostrar_expediente(false)
+	sala._ruta.actualizar_practica(cliente)
+	sala.punto_cercano = sala.atril
+	sala._interactuar_lecturas()
 	var libro := hud.libro
 	_comprobar(libro.is_visible_in_tree() and libro.titulo.text == "Libro de prueba",
 			"El libro debe corresponder a la sesión del servidor.")
@@ -138,13 +155,20 @@ func _probar() -> void:
 	hud = sala.hud
 	hud.mostrar_expediente(true, false, true)
 	abrir = hud.get_node("%AbrirPractica")
-	_comprobar(abrir.text == "Continuar actividad", "Debe recuperar la fase desde la API.")
-	abrir.pressed.emit()
+	_comprobar(not abrir.visible, "El tutor no debe abrir la tarea.")
+	hud.mostrar_expediente(false)
+	sala._ruta.actualizar_practica(cliente)
+	sala.punto_cercano = sala.puesto_consulta
+	sala._interactuar_lecturas()
 	var vista := hud.actividad.cuestionario
 	_comprobar(vista.is_visible_in_tree() and vista.consigna.text == "¿Qué función cumple?",
 			"La recomendación debe reanudar la pregunta pendiente.")
 	var a := vista.opciones.get_node("A") as Button
 	a.button_pressed = true
+	vista.get_node("Acciones/Consultar").pressed.emit()
+	_comprobar(hud.libro.is_visible_in_tree(), "Falta el visor de consulta.")
+	hud.libro.get_node("%Actividades").pressed.emit()
+	_comprobar(a.button_pressed and vista.is_visible_in_tree(), "Consultar perdió la selección.")
 	vista.confirmar.pressed.emit()
 	_comprobar(a.button_pressed and vista.confirmar.text == "Reenviar respuesta",
 			"Un corte debe conservar la opción elegida.")

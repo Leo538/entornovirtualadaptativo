@@ -163,7 +163,7 @@ func _probar_biblioteca() -> void:
 	_comprobar(ingreso.pantalla == sala and not sala.expediente_abierto,
 			"Terminar de leer debe devolver el control al personaje.")
 	await _interactuar(sala, sala.puesto_consulta)
-	_comprobar(ingreso.pantalla is DiagnosticoInicial, "Las preguntas deben abrirse en la mesa.")
+	_comprobar(sala.hud.actividad.cuestionario.is_visible_in_tree(), "La mesa debe abrir la tarea en la sala.")
 	ingreso.queue_free()
 	await process_frame
 
