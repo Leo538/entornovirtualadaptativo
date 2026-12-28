@@ -56,7 +56,7 @@ La variable de entorno tiene prioridad.
 1. Pulsa F5. Usa `alumno10` o `alumno11`, también válidos con el sufijo
    `@test.com`. Sus claves son `ALUMNO10_PASSWORD` y `ALUMNO11_PASSWORD`
    de `.env`. El acceso de desarrollo se ofrece únicamente en Development.
-2. Elige personaje y completa la encuesta si están pendientes. Debes
+2. Elige personaje si está pendiente. Debes
    llegar al vestíbulo. Con WASD o las flechas, ve al oeste del patio y
    pulsa E en la puerta de Lecturas.
 3. Con una cuenta nueva, prueba primero la mesa de la derecha. Las preguntas
@@ -66,16 +66,13 @@ La variable de entorno tiene prioridad.
 4. Pulsa **Terminé de leer**. Al volver a la sala, camina hasta la mesa de
    análisis. Puedes reiniciar antes de llegar. El vestíbulo debe indicar
    **Continuar actividades** y permitirte ir directamente a la mesa.
-5. Pulsa E en la mesa. Confirma dos respuestas, pide una pista en la
-   tercera pregunta y reinicia. Regresa a la mesa y verifica que se
-   mantienen la pregunta y la pista. Los errores admiten una corrección.
-6. Termina las seis preguntas, revisa el resumen y vuelve a la biblioteca.
-   Reinicia y comprueba que puedes seguir caminando. Consulta el resultado
-   desde **Ver mi perfil lector** en el tutor.
-7. Vuelve al atril y abre **Actividades**. Confirma la primera respuesta,
-   reinicia y comprueba que la práctica continúa en la segunda pregunta.
-   El perfil del diagnóstico debe conservar los mismos resultados.
-8. Para simular una interrupción, ejecuta `docker compose stop api` antes
+5. Pulsa E en la mesa. Selecciona una respuesta y usa **Consultar texto**.
+   Verifica que **Volver a la tarea** conserva la opción. Confirma y revisa
+   la devolución. Una sola respuesta deja el perfil provisional.
+6. Regresa al vestíbulo y abre la bitácora para ver la práctica recomendada.
+   Los perfiles anteriores conservan sus resultados y las sesiones pendientes
+   conservan sus preguntas.
+7. Para simular una interrupción, ejecuta `docker compose stop api` antes
    de confirmar la lectura o una respuesta. Espera el aviso, ejecuta
    `docker compose start api` y vuelve a intentarlo. Si recreas el
    contenedor, vuelve a iniciar sesión para obtener un token nuevo.
@@ -94,7 +91,8 @@ versión en el catálogo del piloto antes de importarla. Las sesiones en curso
 siguen vinculadas a su versión.
 
 Cada lectura contiene 12 preguntas con cuatro opciones. La práctica libre del atril
-usa los ítems 1, 5 y 9. El diagnóstico inicial usa dos rondas en orden
+usa los ítems 1, 5 y 9. El juego comienza con el ítem literal 2 de Otavalo.
+Las sesiones antiguas de seis preguntas conservan sus dos rondas en orden
 literal, inferencial y crítico, con los ítems 2, 6, 10, 3, 7 y 11.
 Cada estudiante tiene un único diagnóstico, incluso si se publica otra
 revisión del texto. Las sesiones de práctica siguen siendo independientes
@@ -125,6 +123,7 @@ se obtiene del token y cada consulta de sesión incluye al propietario.
 | `POST /api/acceso` | Autenticar con `usuario` y `clave` |
 | `POST /api/recomendacion` | Recuperar la asignación propia o crearla para un diagnóstico anterior. Devuelve 404 si todavía falta completar el diagnóstico |
 | `GET /api/yo` | Consultar el identificador del estudiante autenticado |
+| `POST /api/primera-practica` | Iniciar una tarea breve o recuperar la sesión inicial ya guardada, incluidas las anteriores de seis preguntas |
 | `POST /api/diagnostico` | Crear o recuperar el diagnóstico inicial, incluso si terminó |
 | `GET /api/diagnostico` | Consultar el diagnóstico propio sin crearlo |
 | `PUT /api/sesiones/{id}/lectura-finalizada` | Confirmar la lectura del diagnóstico o de la práctica recomendada |
@@ -142,7 +141,13 @@ Reutilizar el identificador con otros datos o repetir el mismo intento con
 otro identificador devuelve 409. Una opción ajena devuelve 400. Una sesión
 ajena se trata como inexistente (404).
 
-## Fases del diagnóstico
+## Fases de la primera práctica
+
+El nombre interno `Diagnostico` identifica el registro del perfil para
+mantener la compatibilidad con las partidas anteriores. Godot crea la sesión
+desde el atril con `/primera-practica`. Los instrumentos de investigación
+se aplican fuera del juego. El endpoint anterior se conserva para clientes
+previos y pruebas de compatibilidad.
 
 Consultar el estado desde el vestíbulo con `GET /api/diagnostico` devuelve
 404 si todavía no hay sesión. Solo se crea al abrir el atril con
@@ -178,7 +183,7 @@ y los contadores se confirman en la misma transacción.
   El reenvío del mismo UUID por un corte de red mantiene los contadores.
 - Como criterio provisional, `faltaEvidencia` sigue activo mientras haya
   menos de dos primeras respuestas sin ayuda en la dimensión. Puede quedar
-  activo al completar los seis ítems. Los resultados describen lo observado
+  activo al completar los ítems asignados. Los resultados describen lo observado
   y no asignan un nivel de dominio.
 - Las respuestas del atril pertenecen a sesiones de tipo `Practica` y se
   mantienen fuera del diagnóstico. El acceso al perfil usa la identidad
@@ -300,40 +305,25 @@ docker compose up -d api
 godot --editor --path ..\..\apps\estudiante
 ```
 
-1. Con `alumno10`, completa el diagnóstico sin pistas con menos aciertos
-   en literal. Con `alumno11`, deja inferencial como la dimensión más baja.
-   Cada dimensión tiene dos preguntas. Cierra el juego con F8 y reinicia
-   con F5 para cambiar de cuenta.
-2. Tras el resumen pulsa E junto a la **Bitácora** del vestíbulo. En ambos
-   perfiles el libro inicial es «Otavalo». El primer alumno debe localizar
-   las especies del centro de rescate y el segundo deducir el valor de Peguche.
-3. Pulsa **Iniciar**. Si cierras el libro antes de terminar, puedes
-   reabrirlo en el atril. Pulsa **Terminé de leer** y luego E en la mesa.
-   Reinicia antes de contestar y vuelve a la bitácora. **Continuar**
-   debe recuperar la misma pregunta.
-4. Confirma la respuesta, vuelve al vestíbulo y consulta la bitácora otra vez.
-   La siguiente lectura literal es «Florecían» y la inferencial es
-   «La redención de Juan Montalvo». La práctica libre de tres preguntas
-   sigue disponible en el atril.
-5. Para verificar el Taller, completa cinco ítems autónomos distintos
-   de la misma habilidad con menos de tres aciertos, sin pedir pistas
-   y sin mezclar la práctica libre. La bitácora debe señalar el norte.
-   Confirma la lectura, reinicia y comprueba que **Continuar** abre la
-   misma pregunta del Taller.
-6. En una base nueva, para repetir el ensayo de Taller, usa las opciones
-   en orden de pregunta **A, B, D, A, D, A** en el diagnóstico de alumno10
-   y **A** en cada una de las cinco prácticas. En la guía pide una pista,
-   marca un párrafo y responde. Reinicia antes de responder sobre el año.
-   Confirma que la mesa recupera el segundo ítem sin botón de pista.
-7. Para probar el caso con alumno11 usa **D, A, D, C, A, A** en el
-   diagnóstico y **C, D, A, B, D** en las prácticas sin ayuda. El avance
-   sigue en Lecturas. En «¡Vaya gas!» elige C y en «La adopción de
-   decisiones humilde» elige C. Abre la bitácora y entra por el este.
-   Responde las dos primeras preguntas del caso. Reinicia y comprueba que
-   se conserva la conclusión pendiente. Selecciona evidencia de A y B,
-   confirma y revisa la nueva decisión. Estas secuencias son para pruebas
-   aisladas con el catálogo y los umbrales predeterminados.
-8. Para detener esta prueba ejecuta `docker compose down` en esa consola.
+1. Con cuentas nuevas, elige avatar, entra a Lecturas, pulsa E en el atril
+   y confirma **Terminé de leer**. Resuelve la tarea en la mesa. La primera
+   pregunta es literal. El motor prioriza las dimensiones con menos evidencia
+   independiente y desempata por orden de dimensión.
+2. Para ensayar el Taller con `alumno10`, pide pista en esa primera tarea
+   antes de contestar. Con las tres dimensiones sin observaciones autónomas
+   se prioriza literal. En cada una de las cinco prácticas siguientes elige
+   A sin ayuda. La bitácora debe señalar el Taller al norte. En «Los colores
+   en la física» marca un pasaje, pide una pista y entrega tu respuesta.
+   Reinicia con F8 y F5. **Continuar** debe recuperar el ejercicio sin ayuda.
+3. Con `alumno11`, responde la tarea inicial sin pista. La siguiente práctica
+   explora inferencias. En la base de prueba usa C, D, A, B, D sin pistas.
+   La primera subida de dificultad sigue en Lecturas. Elige C en «¡Vaya gas!»
+   y C en «La adopción de decisiones humilde». Abre el caso del este.
+4. Responde las dos primeras consignas. Reinicia, abre **Continuar** y
+   alterna **Fuente A** y **Fuente B** con **Volver a la tarea**. Selecciona
+   una conclusión y un pasaje de cada fuente. Entrega y consulta la nueva
+   decisión en la bitácora. Si se agota el catálogo, usa **Volver al vestíbulo**.
+5. Para detener esta prueba ejecuta `docker compose down` en esa consola.
    El volumen se conserva. Abre una consola nueva para usar los puertos
    habituales. Si las cuentas ya tienen progreso, el tutor lo retomará.
 

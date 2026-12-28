@@ -6,7 +6,7 @@ Desarrollar un entorno virtual que adapte progresivamente las lecturas y las
 actividades al desempeño de los estudiantes de Ingeniería de Software de la UTA
 para apoyar la comprensión lectora literal, inferencial y crítica.
 
-El diagnóstico inicial y la práctica del atril usan el banco de «Otavalo,
+La primera práctica y la práctica libre usan el banco de «Otavalo,
 una joya para visitar». Godot recupera desde ASP.NET Core y PostgreSQL
 las preguntas asignadas, las respuestas y el perfil lector de cada cuenta.
 La bitácora muestra la tarea y la sala elegidas por el motor entre diez lecturas aprobadas.
@@ -20,10 +20,10 @@ las cuentas, importar el banco y ejecutar las pruebas con Docker Compose.
 
 ### Experiencia del estudiante
 
-El estudiante comenzará con una encuesta breve que orientará la selección de la
-primera lectura y de los apoyos disponibles. A partir de entonces, el desempeño
-observado en las actividades guiará los ajustes de dificultad, la secuencia de
-lecturas y los refuerzos.
+El estudiante elige su avatar y entra en la biblioteca. La primera tarea
+de Lecturas aporta evidencia al perfil. El pretest y el postest oficiales
+se aplican en papel. La encuesta y la entrevista de investigación se
+realizan fuera del juego.
 
 El estudiante recorrerá una biblioteca 2D con objetos interactivos y una
 estética de *pixel art* en tonos cálidos. En las actividades podrá marcar
@@ -42,7 +42,7 @@ de materiales que podrá revisar antes de publicarlos.
 ### Evaluación y adaptación
 
 La API registra las evidencias, los intentos, las pistas y las decisiones de
-adaptación. El diagnóstico orienta la primera práctica. Para cambiar de
+adaptación. El perfil orienta la recomendación. Para cambiar de
 dificultad, el servidor considera las primeras respuestas sin ayuda a ítems
 distintos de la misma habilidad y dificultad. La [guía del piloto](services/api/README.md#motor-de-recomendación)
 describe la selección del material, las reglas y sus parámetros.
@@ -53,7 +53,7 @@ describe la selección del material, las reglas y sus parámetros.
 
 - **`apps/estudiante`** alojará el entorno en Godot 4 con GDScript, el
   renderizador Compatibility y exportación web. El código se organizará por
-  funciones, como biblioteca, encuesta, lectura y actividades. Las escenas
+  funciones, como biblioteca, ingreso, lectura y actividades. Las escenas
   reutilizables, el acceso a la API y los recursos gráficos se mantendrán
   separados.
 - **`apps/administracion`** alojará el panel docente en Angular 22 y TypeScript
@@ -114,29 +114,31 @@ una afirmación y justificar su elección.
 1. [Prepara la API y PostgreSQL](services/api/README.md). Abre
    `apps/estudiante/project.godot` con Godot 4.8 y pulsa F5.
 2. Inicia sesión con una de las dos cuentas locales. En el primer ingreso
-   elige un personaje y completa la encuesta de demostración.
+   elige un personaje si todavía no tienes uno.
 3. En el vestíbulo, sigue la indicación hacia **Lecturas**, al oeste del
    patio. Camina con WASD o las flechas y pulsa E junto a la puerta.
 4. Acércate al atril central y pulsa E. Lee «Otavalo, una joya para visitar»
    a tu ritmo. **Volver a la sala** cierra el libro sin confirmar la lectura.
    **Terminé de leer** guarda la fase y habilita la mesa de análisis.
-5. Ve a la mesa de la derecha y pulsa E para responder las seis preguntas.
-   Puedes consultar el texto, pedir una pista y corregir una vez cada error.
-   El perfil cuenta la primera respuesta y registra las correcciones aparte.
-6. Revisa los resultados por dimensión y pulsa **Continuar a la biblioteca**.
+5. Pulsa E en la mesa derecha. Selecciona una opción, pulsa **Consultar texto**
+   y **Volver a la tarea**. Comprueba que la opción sigue marcada. Puedes
+   pedir una pista antes de confirmar. Su uso queda registrado.
+6. Confirma la respuesta, revisa el resultado y vuelve al vestíbulo por la
+   salida sur. La primera observación deja evidencia insuficiente.
 7. En el vestíbulo, acércate al círculo junto a la **Bitácora**, a la derecha
    de la entrada. Pulsa E para consultar el destino, la tarea, el motivo
-   y la ayuda. **Iniciar** abre el libro asignado. **Continuar** recupera
-   la actividad después de confirmar la lectura.
+   y la ayuda. **Iniciar** y **Continuar** te llevan al punto correspondiente.
+   En Lecturas pulsa E en el atril o la mesa.
 8. También puedes ir a pie por la puerta iluminada. En **Lecturas**, al
-   oeste, consulta al tutor de la derecha. En el **Taller de lectura**, al
+   oeste, consulta al tutor junto al archivo. En el **Taller de lectura**, al
    norte, abre la mesa central. En «Los colores en la física» selecciona
    un párrafo y pide una pista al tutor si la necesitas. Después localiza
    otro dato sin ayuda.
 9. En **Casos integrados**, al este, consulta las fuentes A y B. Recupera
    un dato, relaciona indicios y justifica tu conclusión con un fragmento
    de cada texto. Tras completar la tarea consulta la nueva decisión en
-   la bitácora. La práctica libre sigue disponible en el atril de Lecturas.
+   la bitácora. Si la asignación está en otra sala o se agota el catálogo,
+   el atril de Lecturas permite abrir la práctica libre.
 
 Para reproducir las tres rutas con F5, sigue la [prueba con dos perfiles
 y una base aislada](services/api/README.md#comprobar-dos-perfiles-con-f5).
@@ -148,9 +150,8 @@ El vestíbulo muestra **Continuar lectura** si falta confirmar el libro o
 asignaciones, las respuestas y el perfil. Los diagnósticos completados
 permiten entrar directamente al vestíbulo sin repetir el cuestionario.
 
-La última página del diagnóstico se recuerda en el dispositivo por cuenta
-y sesión, junto con las marcas del libro. El avatar y la encuesta también
-se guardan localmente. PostgreSQL conserva la práctica pendiente. Al volver,
+La última página de la primera práctica se recuerda en el dispositivo por cuenta
+y sesión, junto con las marcas del libro. El avatar se guarda localmente. PostgreSQL conserva la práctica pendiente. Al volver,
 consulta la bitácora para abrir el libro o continuar en la pregunta asignada.
 El panel docente queda para un incremento posterior.
 
