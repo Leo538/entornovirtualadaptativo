@@ -41,6 +41,7 @@ existentes. Aplica las migraciones con la nueva imagen antes de abrir Godot.
 docker compose up -d --wait postgres
 docker compose build api
 docker compose run --rm api migrar
+docker compose run --rm api importar /datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json
 docker compose up -d api
 ```
 
@@ -81,14 +82,18 @@ La variable de entorno tiene prioridad.
 
 ## Importación y reglas
 
-El comando `importar` procesa exclusivamente la lectura 20. Conserva cinco
-párrafos y la referencia final en campos separados. Convierte `activites`
+El comando `importar` valida y carga 10 de las 24 lecturas aprobadas.
+Se seleccionaron las lecturas 3, 10, 11, 12, 13, 14, 20, 21, 22 y 23
+para trabajar las tres habilidades en cuatro tipologías. Cada texto
+conserva sus párrafos y la referencia final en campos separados. Convierte `activites`
 en preguntas y presenta el nivel `Critico` como «Crítico». Cada revisión
 se identifica con el ID de origen y el SHA-256 del contenido de esa
 lectura y su banco. Una importación idéntica no crea otra revisión.
-Una revisión nueva conserva las sesiones en curso vinculadas a su versión.
+Si una versión cambia, revisa sus vínculos y actualiza el identificador de
+versión en el catálogo del piloto antes de importarla. Las sesiones en curso
+siguen vinculadas a su versión.
 
-Las 12 preguntas tienen cuatro opciones cada una. La práctica del atril
+Cada lectura contiene 12 preguntas con cuatro opciones. La práctica libre del atril
 usa los ítems 1, 5 y 9. El diagnóstico inicial usa dos rondas en orden
 literal, inferencial y crítico, con los ítems 2, 6, 10, 3, 7 y 11.
 Cada estudiante tiene un único diagnóstico, incluso si se publica otra
@@ -101,7 +106,7 @@ de esta guía. Comprueban dos aperturas simultáneas, la reanudación con otro
 cliente y el aislamiento entre las dos cuentas y ambos tipos de sesión.
 
 Para verificar la importación puedes repetir el comando y consultar las
-cantidades. Con una versión deben aparecer 1, 12 y 48.
+cantidades. Con una versión por lectura deben aparecer 10, 120 y 480.
 
 ```powershell
 docker compose run --rm api importar /datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json
@@ -118,10 +123,11 @@ se obtiene del token y cada consulta de sesión incluye al propietario.
 | Método y ruta | Operación |
 | --- | --- |
 | `POST /api/acceso` | Autenticar con `usuario` y `clave` |
+| `POST /api/recomendacion` | Recuperar la asignación propia o crearla para un diagnóstico anterior. Devuelve 404 si todavía falta completar el diagnóstico |
 | `GET /api/yo` | Consultar el identificador del estudiante autenticado |
 | `POST /api/diagnostico` | Crear o recuperar el diagnóstico inicial, incluso si terminó |
 | `GET /api/diagnostico` | Consultar el diagnóstico propio sin crearlo |
-| `PUT /api/sesiones/{id}/lectura-finalizada` | Confirmar la lectura del diagnóstico propio sin duplicar el avance |
+| `PUT /api/sesiones/{id}/lectura-finalizada` | Confirmar la lectura del diagnóstico o de la práctica recomendada |
 | `GET /api/perfil-lector` | Consultar el perfil propio, parcial o terminado, con 404 si aún no se inició |
 | `POST /api/sesiones/{id}/ayudas` | Pedir una pista para la pregunta actual mediante `preguntaId` |
 | `GET /api/lecturas/20` | Consultar la última revisión sin claves de respuesta |
@@ -151,13 +157,13 @@ Consultar el estado desde el vestíbulo con `GET /api/diagnostico` devuelve
 
 La migración `FaseLectura` usa la fecha de la primera respuesta como referencia
 para los diagnósticos anteriores. Las sesiones vacías conservan la lectura
-pendiente. En la práctica, `fase` queda en `null` y los tres ítems siguen
+pendiente. En la práctica libre, `fase` queda en `null` y los tres ítems siguen
 disponibles. La prueba de migración cubre estos estados en un esquema aislado.
 
 ## Evidencias del diagnóstico
 
-La API devuelve el perfil en el diagnóstico y lo expone al futuro motor de
-adaptación mediante `Recorrido.PerfilLector`. PostgreSQL guarda una fila de
+La API devuelve el perfil en el diagnóstico y el motor usa sus resultados
+para asignar la práctica inicial. PostgreSQL guarda una fila de
 `perfil_lector` por sesión diagnóstica y dimensión. La respuesta, el avance
 y los contadores se confirman en la misma transacción.
 
@@ -178,6 +184,102 @@ y los contadores se confirman en la misma transacción.
   mantienen fuera del diagnóstico. El acceso al perfil usa la identidad
   autenticada, sin aceptar un identificador de estudiante del cliente.
 
+## Motor de recomendación
+
+El perfil orienta la primera actividad. El servidor prioriza una dimensión
+con evidencia suficiente y aciertos sin ayuda por debajo del umbral de
+mantenimiento. Entre esas dimensiones elige el porcentaje más bajo.
+Si ninguna cumple esa condición, prioriza obtener evidencia donde falte,
+empezando por la dimensión con menos respuestas autónomas. En los demás
+casos elige el porcentaje más bajo. El desempate siempre sigue el orden
+literal, inferencial y crítico.
+
+La tipología proviene de la lectura. Los vínculos de habilidad y dificultad
+son provisionales y están en [CatalogoPracticas.cs](Application/Adaptacion/CatalogoPracticas.cs).
+Cada par de la tabla identifica una lectura y una pregunta de origen.
+La entrada y el refuerzo pertenecen a la dificultad 1. La dificultad 2
+requiere superar los criterios de la misma habilidad en la dificultad 1.
+
+| Dimensión y habilidad | Entrada | Práctica de nivel 1 | Refuerzo | Nivel 2 |
+| --- | --- | --- | --- | --- |
+| Literal, localizar datos explícitos | 20/4 | 3/2, 10/2, 12/3, 13/3, 14/3, 21/2 | 10/3, 14/2, 21/4 | 3/4, 22/3, 23/3 |
+| Inferencial, deducir un significado a partir de pistas | 20/8 | 10/7, 11/8, 12/5, 13/6, 22/7 | 3/6, 22/5 | 11/5, 23/6 |
+| Crítica, evaluar la función de un recurso del texto | 20/12 | 3/11, 11/12, 12/10, 13/10, 22/9, 23/11 | 14/10, 21/11 | 10/12, 13/12 |
+
+Se asigna una pregunta por sesión `Recomendada`. Se prefieren lecturas
+distintas y luego los identificadores de origen en orden ascendente.
+El historial de una habilidad y dificultad usa solo la primera respuesta
+de cada par de origen, sin pistas. Una repetición posterior no convierte
+una respuesta asistida en evidencia autónoma. De la práctica libre solo
+20/1 está vinculado a la misma habilidad de localización de datos en el
+nivel 1. Las respuestas del diagnóstico quedan fuera del cálculo.
+
+| Evidencia de práctica | Decisión |
+| --- | --- |
+| Menos de 5 ítems o menos de 2 lecturas | Buscar más práctica en la dificultad actual |
+| Menos del 60 % de aciertos con evidencia suficiente | Seleccionar refuerzo de la misma habilidad |
+| Desde el 60 % hasta menos del 80 % | Mantener dificultad |
+| Desde el 80 % | Subir un nivel si hay actividad elegible y se cumplen todos sus prerrequisitos |
+
+Para cambiar los criterios en `.env`, usa `ADAPTACION_ITEMS`,
+`ADAPTACION_LECTURAS`, `ADAPTACION_MANTENER` y `ADAPTACION_AVANZAR`.
+Aplica los cambios con `docker compose up -d api`. Los mínimos son
+positivos y los umbrales porcentuales deben ser crecientes entre 0 y 100.
+El cambio se aplica en la siguiente decisión y conserva la asignación pendiente.
+
+La última respuesta y la decisión se confirman en una misma transacción.
+`decisiones_adaptativas` vincula el diagnóstico y la sesión recomendada con
+su habilidad, dificultad, regla, motivo y evidencia en JSONB. Guarda los
+umbrales usados, el perfil inicial o las respuestas de práctica utilizadas
+con sus identificadores. Solo una decisión por diagnóstico puede estar vigente.
+El tutor recupera la misma asignación aunque el alumno cierre el juego.
+
+Si faltan ítems elegibles, la API devuelve `SinContenido`, el motivo y
+`sesionId` nulo. El tutor conserva el acceso al perfil. Una consulta posterior
+puede asignar contenido recién importado. Si sigue faltando material,
+la decisión de espera se reutiliza. El piloto cubre el primer avance
+a dificultad 2 y tiene un número limitado de ítems por ruta.
+
+### Comprobar dos perfiles con F5
+
+Para probar cuentas nuevas sin modificar tus partidas, usa un proyecto
+de Compose con otro nombre y puertos libres. En PowerShell, desde
+`services/api`, ejecuta lo siguiente y abre Godot desde esa misma consola
+para que herede `EVA_API_URL`.
+
+```powershell
+.\Preparar.ps1
+$env:COMPOSE_PROJECT_NAME = "eva-prueba-motor"
+$env:POSTGRES_PORT = "55439"
+$env:API_PORT = "5190"
+$env:EVA_API_URL = "http://127.0.0.1:5190/api"
+docker compose up -d --wait postgres
+docker compose build api
+docker compose run --rm api migrar
+docker compose run --rm api importar /datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json
+docker compose up -d api
+godot --editor --path ..\..\apps\estudiante
+```
+
+1. Con `alumno10`, completa el diagnóstico sin pistas con menos aciertos
+   en literal. Con `alumno11`, deja inferencial como la dimensión más baja.
+   Cada dimensión tiene dos preguntas. Cierra el juego con F8 y reinicia
+   con F5 para cambiar de cuenta.
+2. Tras el resumen regresa a **Lecturas** y pulsa E junto al tutor. En ambos
+   perfiles el libro inicial es «Otavalo». El primer alumno debe localizar
+   las especies del centro de rescate y el segundo deducir el valor de Peguche.
+3. Pulsa **Abrir práctica**. Si cierras el libro antes de terminar, puedes
+   reabrirlo en el atril. Pulsa **Terminé de leer** y luego E en la mesa.
+   Reinicia antes de contestar y vuelve al tutor. **Continuar actividad**
+   debe recuperar la misma pregunta.
+4. Confirma la respuesta, vuelve a la sala y consulta al tutor otra vez.
+   La siguiente lectura literal es «Florecían» y la inferencial es
+   «La redención de Juan Montalvo». La práctica libre de tres preguntas
+   sigue disponible en el atril.
+5. Para detener esta prueba ejecuta `docker compose down` en esa consola.
+   El volumen se conserva. Abre una consola nueva para usar los puertos
+   habituales. Si las cuentas ya tienen progreso, el tutor lo retomará.
+
 ## Pruebas y desarrollo
 
 ```powershell
@@ -187,7 +289,8 @@ docker compose --profile pruebas run --rm --build pruebas
 Las pruebas unitarias verifican el orden, las opciones y los reintentos.
 La integración crea un esquema temporal en el PostgreSQL de Compose, aplica
 la migración, importa dos veces, contrasta los datos con la fuente, prueba
-dos cuentas y envíos concurrentes y elimina solo ese esquema al terminar.
+dos cuentas, envíos concurrentes y las rutas del catálogo. Cada prueba
+elimina solo su esquema al terminar.
 Sin `EVA_TEST_POSTGRES` la ejecución local de `dotnet test` omite la prueba
 de integración. Compose entrega esa variable al contenedor de pruebas.
 

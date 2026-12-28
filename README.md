@@ -9,6 +9,7 @@ para apoyar la comprensión lectora literal, inferencial y crítica.
 El diagnóstico inicial y la práctica del atril usan el banco de «Otavalo,
 una joya para visitar». Godot recupera desde ASP.NET Core y PostgreSQL
 las preguntas asignadas, las respuestas y el perfil lector de cada cuenta.
+El tutor ofrece una práctica personalizada entre diez lecturas aprobadas.
 Las secciones de alcance y arquitectura describen también los incrementos
 previstos.
 
@@ -40,10 +41,11 @@ de materiales que podrá revisar antes de publicarlos.
 
 ### Evaluación y adaptación
 
-La API registrará las evidencias, los intentos, las pistas y las decisiones de
-adaptación. Las reglas de progresión y las relaciones entre habilidades y
-actividades se incorporarán por incrementos. La lógica adaptativa residirá en
-el servidor.
+La API registra las evidencias, los intentos, las pistas y las decisiones de
+adaptación. El diagnóstico orienta la primera práctica. Para cambiar de
+dificultad, el servidor considera las primeras respuestas sin ayuda a ítems
+distintos de la misma habilidad y dificultad. La [guía del piloto](services/api/README.md#motor-de-recomendación)
+describe la selección del material, las reglas y sus parámetros.
 
 ## Arquitectura prevista
 
@@ -122,8 +124,13 @@ una afirmación y justificar su elección.
    Puedes consultar el texto, pedir una pista y corregir una vez cada error.
    El perfil cuenta la primera respuesta y registra las correcciones aparte.
 6. Revisa los resultados por dimensión y pulsa **Continuar a la biblioteca**.
-   Después del diagnóstico el tutor ofrece **Ver mi perfil lector** y el
-   botón **Actividades** del atril abre las tres preguntas de práctica.
+7. Regresa a Lecturas y pulsa E junto al tutor de la derecha. Puedes consultar
+   **Ver mi perfil lector** o elegir **Abrir práctica**. El tutor muestra el
+   título, la dimensión, la dificultad y el motivo de la recomendación.
+8. En el libro, pulsa **Terminé de leer**. Acércate a la mesa de la derecha,
+   pulsa E y responde. Al volver a la sala, consulta al tutor para conocer
+   la siguiente práctica. En el atril se conserva la práctica libre de tres
+   preguntas de «Otavalo».
 
 ### Al volver a ingresar
 
@@ -134,8 +141,9 @@ permiten entrar directamente al vestíbulo sin repetir el cuestionario.
 
 La última página del diagnóstico se recuerda en el dispositivo por cuenta
 y sesión, junto con las marcas del libro. El avatar y la encuesta también
-se guardan localmente. El motor adaptativo y el panel docente quedan para
-incrementos posteriores.
+se guardan localmente. PostgreSQL conserva la práctica pendiente. Al volver,
+consulta al tutor para abrir el libro o continuar en la pregunta asignada.
+El panel docente queda para un incremento posterior.
 
 ## Pruebas de Godot sin conexión
 
@@ -146,10 +154,12 @@ del repositorio los siguientes comandos.
 godot --headless --path apps/estudiante --import
 godot --headless --path apps/estudiante --script res://pruebas/diagnostico.gd
 godot --headless --path apps/estudiante --script res://pruebas/recorrido.gd
+godot --headless --path apps/estudiante --script res://pruebas/recomendacion.gd
 ```
 
 La prueba del diagnóstico simula la respuesta del servidor para comprobar
 el ingreso al vestíbulo, el bloqueo de la mesa, la confirmación del libro,
 la reanudación con pista, los reenvíos, la corrección y el resumen. La prueba
-de recorrido cubre el ingreso y la navegación. Ambas deben terminar con
-cero fallos. Para probar la persistencia real, sigue la [guía de integración con PostgreSQL](services/api/README.md).
+de recorrido cubre el ingreso y la navegación. La de recomendación comprueba
+el tutor, la mesa, la recuperación tras un corte y la falta de contenido.
+Las tres deben terminar con cero fallos. Para probar la persistencia real, sigue la [guía de integración con PostgreSQL](services/api/README.md).
