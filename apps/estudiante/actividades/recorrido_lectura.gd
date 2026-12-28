@@ -37,6 +37,7 @@ func configurar(
 	_preguntas.cierre_solicitado.connect(cierre_solicitado.emit)
 	_preguntas.libro_solicitado.connect(vista_solicitada.emit.bind(libro))
 	_preguntas.respuesta_solicitada.connect(_responder)
+	_preguntas.pista_solicitada.connect(_pedir_pista)
 	_preguntas.avance_solicitado.connect(_actualizar_pregunta)
 	$Contenido/Reintentar.pressed.connect(_reintentar)
 	$Contenido/Salir.pressed.connect(cierre_solicitado.emit)
@@ -173,6 +174,19 @@ func _actualizar_pregunta() -> void:
 		vista_solicitada.emit(_actividad)
 
 
+func _pedir_pista() -> void:
+	var solicitud := _generacion
+	_preguntas.bloquear_opciones(true)
+	var ayuda := await _cliente.pedir_ayuda(_sesion, int(_pendientes[0].id))
+	if solicitud != _generacion:
+		return
+	_preguntas.bloquear_opciones(false)
+	if ayuda.correcto():
+		_preguntas.mostrar_pista(ayuda.datos.texto)
+	else:
+		_preguntas.mostrar_pista("Sin conexión. Vuelve a abrir la mesa para consultar la pista.")
+
+
 func _responder(codigo: String) -> void:
 	if _recargar:
 		_reintentar()
@@ -181,6 +195,7 @@ func _responder(codigo: String) -> void:
 		_envio = {
 			"envioId": ClienteLecturas.nuevo_id_envio(),
 			"preguntaId": int(_pendientes[0].id),
+			"fragmentos": _preguntas.seleccion(),
 			"codigo": codigo
 		}
 	var solicitud := _generacion

@@ -3,6 +3,7 @@ extends VBoxContainer
 ## Presenta las opciones y los recibos del servidor en la escena común de actividades.
 
 signal respuesta_solicitada(codigo: String)
+signal pista_solicitada
 signal avance_solicitado
 signal libro_solicitado
 signal cierre_solicitado
@@ -14,11 +15,23 @@ signal resultado_mostrado(control: Control)
 @onready var resultado: VBoxContainer = $Cuerpo/Actividad/Retroalimentacion
 @onready var desplazamiento: ScrollContainer = $Cuerpo/Documento/Papel/Scroll
 
+var _parrafos: Array
+var _evidencias := VBoxContainer.new()
+var _pista := Button.new()
+var _guia := Label.new()
 var _grupo: ButtonGroup
 var _confirmada := false
 
 
 func _ready() -> void:
+	var columna := opciones.get_parent()
+	for control: Control in [_evidencias, _pista, _guia]:
+		columna.add_child(control)
+		columna.move_child(control, resultado.get_index())
+		control.hide()
+	_guia.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pista.text = "Pedir pista al tutor"
+	_pista.pressed.connect(pista_solicitada.emit)
 	confirmar.pressed.connect(_confirmar)
 	$Acciones/Consultar.pressed.connect(libro_solicitado.emit)
 	$Acciones/Salir.pressed.connect(cierre_solicitado.emit)
@@ -43,13 +56,18 @@ func identificar_diagnostico(intento: int) -> void:
 
 
 func bloquear_opciones(bloquear: bool) -> void:
-	confirmar.disabled = bloquear or _grupo.get_pressed_button() == null
+	confirmar.disabled = bloquear or _grupo.get_pressed_button() == null or (_evidencias.visible and seleccion().is_empty())
+	_pista.disabled = bloquear
+	for nodo in _evidencias.get_children():
+		if nodo is Button:
+			nodo.disabled = bloquear
 	for boton: Button in opciones.get_children():
 		boton.disabled = bloquear
 
 
 func cargar_texto(lectura: Dictionary) -> void:
 	$Cuerpo/Documento/TituloLectura.text = lectura.titulo
+	_parrafos = lectura.parrafos
 	var parrafos: Array = lectura.parrafos.duplicate()
 	parrafos.append(lectura.referencia)
 	desplazamiento.get_node("Texto").text = "\n\n".join(parrafos)
@@ -57,6 +75,7 @@ func cargar_texto(lectura: Dictionary) -> void:
 
 
 func mostrar_pregunta(pregunta: Dictionary, total: int) -> void:
+	_preparar_evidencia(pregunta)
 	_confirmada = false
 	resultado.hide()
 	confirmar.show()
@@ -64,6 +83,8 @@ func mostrar_pregunta(pregunta: Dictionary, total: int) -> void:
 	confirmar.text = "Confirmar respuesta"
 	$Progreso.text = "PREGUNTA %d DE %d  ·  %s" % [int(pregunta.orden), total, str(pregunta.nivel).to_upper()]
 	consigna.text = pregunta.consigna
+	if pregunta.get("tarea") == "Transferencia":
+		consigna.text = "Ahora sin ayuda · " + pregunta.consigna
 	for anterior in opciones.get_children():
 		opciones.remove_child(anterior)
 		anterior.queue_free()
@@ -84,8 +105,50 @@ func mostrar_pregunta(pregunta: Dictionary, total: int) -> void:
 		opciones.add_child(boton)
 
 
+func _preparar_evidencia(pregunta: Dictionary) -> void:
+	for nodo in _evidencias.get_children():
+		_evidencias.remove_child(nodo)
+		nodo.queue_free()
+	var fragmentos: Array = pregunta.get("fragmentos", [])
+	_evidencias.visible = not fragmentos.is_empty()
+	if _evidencias.visible:
+		var titulo := Label.new()
+		titulo.text = "Marca la evidencia que respalda tu respuesta"
+		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_evidencias.add_child(titulo)
+	for numero in fragmentos:
+		var opcion := Button.new()
+		opcion.name = str(int(numero))
+		opcion.text = "%d · %s" % [int(numero), _parrafos[int(numero) - 1]]
+		opcion.toggle_mode = true
+		opcion.theme_type_variation = &"Fragmento"
+		opcion.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		opcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		opcion.pressed.connect(_seleccionar.bind(opcion))
+		_evidencias.add_child(opcion)
+	_pista.visible = pregunta.get("tarea") == "Guiada"
+	_pista.disabled = false
+	_guia.hide()
+	if _pista.visible and pregunta.get("ayuda"):
+		mostrar_pista(pregunta.ayuda)
+
+
+func seleccion() -> Array[int]:
+	var ids: Array[int] = []
+	for nodo in _evidencias.get_children():
+		if nodo is Button and nodo.button_pressed:
+			ids.append(int(nodo.name))
+	return ids
+
+
+func mostrar_pista(texto: String) -> void:
+	_guia.text = texto
+	_guia.show()
+	_pista.hide()
+
+
 func _seleccionar(_boton: BaseButton) -> void:
-	confirmar.disabled = false
+	confirmar.disabled = _grupo.get_pressed_button() == null or (_evidencias.visible and seleccion().is_empty())
 
 
 func _confirmar() -> void:
@@ -129,6 +192,9 @@ func _mostrar_detalle(estado: String, detalle: String, acierto: bool) -> void:
 
 func mostrar_resumen(respuestas: Array) -> void:
 	$Progreso.text = "LECTURA COMPLETADA"
+	_evidencias.hide()
+	_guia.hide()
+	_pista.hide()
 	opciones.hide()
 	confirmar.hide()
 	resultado.show()
