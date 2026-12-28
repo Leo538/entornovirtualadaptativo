@@ -9,7 +9,7 @@ para apoyar la comprensión lectora literal, inferencial y crítica.
 El diagnóstico inicial y la práctica del atril usan el banco de «Otavalo,
 una joya para visitar». Godot recupera desde ASP.NET Core y PostgreSQL
 las preguntas asignadas, las respuestas y el perfil lector de cada cuenta.
-El tutor ofrece una práctica personalizada entre diez lecturas aprobadas.
+La bitácora muestra la tarea y la sala elegidas por el motor entre diez lecturas aprobadas.
 Las secciones de alcance y arquitectura describen también los incrementos
 previstos.
 
@@ -124,13 +124,15 @@ una afirmación y justificar su elección.
    Puedes consultar el texto, pedir una pista y corregir una vez cada error.
    El perfil cuenta la primera respuesta y registra las correcciones aparte.
 6. Revisa los resultados por dimensión y pulsa **Continuar a la biblioteca**.
-7. Regresa a Lecturas y pulsa E junto al tutor de la derecha. Puedes consultar
-   **Ver mi perfil lector** o elegir **Abrir práctica**. El tutor muestra el
-   título, la dimensión, la dificultad y el motivo de la recomendación.
-8. En el libro, pulsa **Terminé de leer**. Acércate a la mesa de la derecha,
-   pulsa E y responde. Al volver a la sala, consulta al tutor para conocer
-   la siguiente práctica. En el atril se conserva la práctica libre de tres
-   preguntas de «Otavalo».
+7. En el vestíbulo, acércate al círculo junto a la **Bitácora**, a la derecha
+   de la entrada. Pulsa E para consultar el destino, la tarea, el motivo
+   y la ayuda. **Iniciar** abre el libro asignado. **Continuar** recupera
+   la actividad después de confirmar la lectura.
+8. También puedes ir a pie por la puerta iluminada. En **Lecturas**, al
+   oeste, consulta al tutor de la derecha. En el **Taller de lectura**, al
+   norte, abre el refuerzo en la mesa central y consulta el tablero para
+   repasar la estrategia. Al completar la pregunta, vuelve al vestíbulo
+   para ver la siguiente decisión. La práctica libre sigue en el atril.
 
 ### Al volver a ingresar
 
@@ -142,7 +144,7 @@ permiten entrar directamente al vestíbulo sin repetir el cuestionario.
 La última página del diagnóstico se recuerda en el dispositivo por cuenta
 y sesión, junto con las marcas del libro. El avatar y la encuesta también
 se guardan localmente. PostgreSQL conserva la práctica pendiente. Al volver,
-consulta al tutor para abrir el libro o continuar en la pregunta asignada.
+consulta la bitácora para abrir el libro o continuar en la pregunta asignada.
 El panel docente queda para un incremento posterior.
 
 ## Pruebas de Godot sin conexión

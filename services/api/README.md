@@ -240,6 +240,24 @@ puede asignar contenido recién importado. Si sigue faltando material,
 la decisión de espera se reutiliza. El piloto cubre el primer avance
 a dificultad 2 y tiene un número limitado de ítems por ruta.
 
+### Destinos de las 34 actividades
+
+La respuesta de `POST /api/recomendacion` incluye `destino` y `ayuda`.
+La API deriva el destino de la regla persistida. Al recuperar una sesión
+se usan su versión del texto, su pregunta y su fase. El diagnóstico sigue
+en Lecturas. Sin actividad elegible, el destino es nulo y la bitácora
+muestra el motivo sin ofrecer un botón para empezar.
+
+| Sala | Material disponible | Pendiente |
+| --- | --- | --- |
+| Lecturas | 27 ítems de la tabla anterior. Son 3 entradas, 17 prácticas y 7 de nivel 2. | El avance de dificultad mantiene la lectura autónoma. |
+| Taller de lectura | 7 refuerzos. Localizar datos con 10/3, 14/2 y 21/4. Inferir significado con 3/6 y 22/5. Evaluar la función con 14/10 y 21/11. | Cada uno tiene texto, consigna, opciones y justificación. Faltan fragmentos evaluables, pista específica y un ítem de transferencia vinculado. |
+| Casos integrados | Ningún caso publicado. Los ítems 3/2, 3/11, 12/3, 12/5 y 12/10 son candidatos para contrastar cómo se presenta el clima en «Florecían» y «Mal tiempo». | Las dos lecturas están aprobadas. Falta definir una tarea entre fuentes, una conclusión respaldada, las evidencias válidas y los prerrequisitos del caso. |
+
+Los candidatos mantienen su uso individual en Lecturas. La puerta este
+queda reservada para una asignación explícita de caso. Los permisos de
+depuración permiten revisar la sala sin generar una asignación.
+
 ### Comprobar dos perfiles con F5
 
 Para probar cuentas nuevas sin modificar tus partidas, usa un proyecto
@@ -265,18 +283,23 @@ godot --editor --path ..\..\apps\estudiante
    en literal. Con `alumno11`, deja inferencial como la dimensión más baja.
    Cada dimensión tiene dos preguntas. Cierra el juego con F8 y reinicia
    con F5 para cambiar de cuenta.
-2. Tras el resumen regresa a **Lecturas** y pulsa E junto al tutor. En ambos
+2. Tras el resumen pulsa E junto a la **Bitácora** del vestíbulo. En ambos
    perfiles el libro inicial es «Otavalo». El primer alumno debe localizar
    las especies del centro de rescate y el segundo deducir el valor de Peguche.
-3. Pulsa **Abrir práctica**. Si cierras el libro antes de terminar, puedes
+3. Pulsa **Iniciar**. Si cierras el libro antes de terminar, puedes
    reabrirlo en el atril. Pulsa **Terminé de leer** y luego E en la mesa.
-   Reinicia antes de contestar y vuelve al tutor. **Continuar actividad**
+   Reinicia antes de contestar y vuelve a la bitácora. **Continuar**
    debe recuperar la misma pregunta.
-4. Confirma la respuesta, vuelve a la sala y consulta al tutor otra vez.
+4. Confirma la respuesta, vuelve al vestíbulo y consulta la bitácora otra vez.
    La siguiente lectura literal es «Florecían» y la inferencial es
    «La redención de Juan Montalvo». La práctica libre de tres preguntas
    sigue disponible en el atril.
-5. Para detener esta prueba ejecuta `docker compose down` en esa consola.
+5. Para verificar el Taller, completa cinco ítems autónomos distintos
+   de la misma habilidad con menos de tres aciertos, sin pedir pistas
+   y sin mezclar la práctica libre. La bitácora debe señalar el norte.
+   Confirma la lectura, reinicia y comprueba que **Continuar** abre la
+   misma pregunta del Taller.
+6. Para detener esta prueba ejecuta `docker compose down` en esa consola.
    El volumen se conserva. Abre una consola nueva para usar los puertos
    habituales. Si las cuentas ya tienen progreso, el tutor lo retomará.
 
