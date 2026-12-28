@@ -1,13 +1,12 @@
 class_name TutorLecturas
 extends PanelContainer
-## Presenta la decisión del servidor. La habilidad y la dificultad no se calculan en el juego.
-
-signal practica_solicitada(sesion_id: String)
+## Solicita la pista del ítem vigente solo cuando el estudiante la pide.
 
 var _sala: EjercicioEvidencia.Modalidad
 var _cliente: ClienteLecturas
-var _sesion := ""
 var _consulta := 0
+var _sesion := ""
+var _pregunta := 0
 
 
 func _ready() -> void:
@@ -21,11 +20,12 @@ func _invalidar_consulta() -> void:
 
 
 func consultar(cliente: ClienteLecturas, sala: EjercicioEvidencia.Modalidad) -> void:
+	_sesion = ""
 	_cliente = cliente
 	_sala = sala
 	_consulta += 1
 	var solicitud := _consulta
-	_sesion = ""
+	%PerfilLector.hide()
 	%Dimension.text = "ORIENTACIÓN DEL TUTOR"
 	%TituloPractica.text = "Tu próxima práctica"
 	%MensajePractica.text = "Consultando tu avance…"
@@ -40,9 +40,13 @@ func consultar(cliente: ClienteLecturas, sala: EjercicioEvidencia.Modalidad) -> 
 		if respuesta.codigo == 401:
 			%MensajePractica.text = "Tu sesión caducó. Vuelve a iniciar sesión."
 		elif respuesta.codigo == 404:
-			%MensajePractica.text = "Completa el diagnóstico antes de consultar tu práctica."
+			%PerfilLector.hide()
+			%MensajePractica.text = "Lee en el atril y ve a la mesa. Allí puedes pedir una pista para la tarea actual."
+			_ofrecer_pista(cliente.recuperar_diagnostico, solicitud)
+			return
 		_mostrar_accion("Reintentar")
 		return
+	%PerfilLector.show()
 	_presentar(respuesta.datos)
 
 
@@ -60,15 +64,30 @@ func _presentar(datos: Dictionary) -> void:
 		%TituloPractica.text = "Tu práctica está en otra sala"
 		%MotivoPractica.text = RutaDiagnostico.SALAS.get(destino, "Consulta la bitácora")
 		return
-	var estrategias := {
-		"LocalizarDatos": "Identifica qué dato te piden y busca la frase donde aparece.",
-		"InferirSignificado": "Vuelve a leer las frases cercanas y relaciona dos pistas.",
-		"EvaluarFuncion": "Piensa qué perdería el texto si quitaras ese recurso."
-	}
-	%MotivoPractica.text = estrategias.get(datos.get("habilidad", ""), datos.motivo)
-	_sesion = datos.sesionId
 	%TituloPractica.text = datos.titulo
-	_mostrar_accion("Continuar actividad" if datos.fase == "Actividades" else "Abrir práctica")
+	%MotivoPractica.text = "Abre el libro y termina de leer para habilitar la mesa."
+	if datos.fase == "Actividades":
+		%MotivoPractica.text = "En la mesa, usa «Pedir pista al tutor» si está disponible. El ejercicio independiente se realiza sin pistas."
+		_ofrecer_pista(_cliente.recuperar_sesion.bind(datos.sesionId), _consulta)
+
+
+func _ofrecer_pista(recuperar: Callable, solicitud: int) -> void:
+	var respuesta: ClienteLecturas.Resultado = await recuperar.call()
+	if solicitud != _consulta or not respuesta.correcto() or respuesta.datos.pendientes.is_empty():
+		return
+	var tarea: Dictionary = respuesta.datos.pendientes.front()
+	if tarea.get("tarea") not in ["Normal", "Guiada"]:
+		return
+	%TituloPractica.text = respuesta.datos.lectura.titulo
+	%MensajePractica.text = tarea.consigna
+	%MotivoPractica.show()
+	if tarea.get("ayuda"):
+		%MotivoPractica.text = tarea.ayuda
+		return
+	_sesion = respuesta.datos.id
+	_pregunta = int(tarea.id)
+	%MotivoPractica.text = "Si pides una pista, esta respuesta contará como asistida."
+	_mostrar_accion("Pedir pista")
 
 
 func _mostrar_accion(texto: String) -> void:
@@ -80,5 +99,13 @@ func _mostrar_accion(texto: String) -> void:
 func _abrir() -> void:
 	if _sesion.is_empty():
 		consultar(_cliente, _sala)
+		return
+	var solicitud := _consulta
+	%AbrirPractica.hide()
+	var ayuda := await _cliente.pedir_ayuda(_sesion, _pregunta)
+	if solicitud != _consulta:
+		return
+	if ayuda.correcto():
+		%MotivoPractica.text = ayuda.datos.texto
 	else:
-		practica_solicitada.emit(_sesion)
+		%MotivoPractica.text = "No se pudo recuperar la pista. Vuelve a consultar al tutor."

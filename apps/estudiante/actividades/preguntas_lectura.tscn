@@ -64,15 +64,21 @@ mouse_default_cursor_shape = 2
 
 [node name="Separador" type="HSeparator" parent="."]
 
-[node name="Acciones" type="HBoxContainer" parent="."]
+[node name="Acciones" type="BoxContainer" parent="."]
 theme_override_constants/separation = 12
 
 [node name="Consultar" type="Button" parent="Acciones"]
-text = "Volver al libro"
+text = "Consultar texto"
 size_flags_horizontal = 3
 theme_type_variation = &"Alternativa"
 custom_minimum_size = Vector2(0, 40)
 mouse_default_cursor_shape = 2
+
+[node name="FuenteB" type="Button" parent="Acciones"]
+visible = false
+text = "Fuente B"
+size_flags_horizontal = 3
+theme_type_variation = &"Alternativa"
 
 [node name="Salir" type="Button" parent="Acciones"]
 text = "Volver a la sala"

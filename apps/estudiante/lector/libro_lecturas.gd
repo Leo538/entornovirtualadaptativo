@@ -76,6 +76,18 @@ func abrir(lectura: LecturaCatalogo, sesion_lectura: String = "") -> void:
 	_mostrar_cubierta()
 
 
+func consultar(lectura: LecturaCatalogo, fuente: String) -> void:
+	abrir(lectura)
+	_espera.kill()
+	_indice = lectura.inicio_b if fuente == "B" else 0
+	_mostrar_pagina()
+	%Margenes.show()
+	estuche.show()
+	_terminar_apertura()
+	%Actividades.text = "Volver a la tarea"
+	%Actividades.show()
+
+
 func confirmar_lectura(enviando: bool) -> void:
 	%TerminarLectura.disabled = enviando
 	%TerminarLectura.text = "Guardando…" if enviando else "Reintentar"

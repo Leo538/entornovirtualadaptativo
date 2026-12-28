@@ -45,7 +45,7 @@ func _ready() -> void:
 	jugador.global_position = mapa.get_node("PuntoDeEntrada").global_position
 	jugador.elegir_avatar(personaje)
 	if _cliente != null:
-		hud.configurar_atril(_cliente, _estudiante_id, _ruta)
+		hud.configurar_atril(_cliente, _estudiante_id, _ruta, modalidad)
 		hud.perfil_solicitado.connect(diagnostico_solicitado.emit)
 		_ruta.actualizada.connect(_actualizar_ruta)
 		hud.recorrido.cambio_de_practica.connect(_actualizar_ruta)
@@ -55,10 +55,10 @@ func _ready() -> void:
 		var lecturas := LecturaCatalogo.cargar(catalogo_atril)
 		if not lecturas.is_empty():
 			lectura_atril = lecturas[0]
-	if caso != null:
+	if caso != null and _cliente == null:
 		hud.mostrar_caso(caso, modalidad)
 	for punto: PuntoInteraccion in mapa.get_node("Interacciones").get_children():
-		if punto == atril or caso != null:
+		if _cliente != null or punto == atril or caso != null:
 			punto.proximidad_cambiada.connect(_actualizar_proximidad.bind(punto))
 	$Salida.proximidad_cambiada.connect(_actualizar_salida)
 	hud.cierre_solicitado.connect(_mostrar_expediente.bind(false))
@@ -94,20 +94,17 @@ func _actualizar_salida(cerca: bool) -> void:
 	_actualizar_aviso()
 
 
-func _diagnostico_pendiente() -> bool:
-	return _ruta != null and _ruta.fase != RutaDiagnostico.Fase.COMPLETADO
-
-
 func _actualizar_ruta() -> void:
-	var mesa := _diagnostico_pendiente() or not hud.recorrido.actividad_en_mesa.is_empty()
 	if atril != null:
-		mapa.get_node("Rotulos/Mesa").texto = "Mesa de análisis" if mesa else "Tutor"
+		mapa.get_node("Rotulos/Mesa").texto = "Mesa de análisis"
+		mapa.get_node("Rotulos/Archivo").texto = "Tutor"
 	_actualizar_aviso()
 
 
 func iniciar_asignacion() -> void:
-	if _diagnostico_pendiente() and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
-		diagnostico_solicitado.emit()
+	if atril != null:
+		var punto := puesto_consulta if _mesa_lista() else atril
+		jugador.global_position = punto.global_position
 		return
 	expediente_abierto = true
 	jugador.set_physics_process(false)
@@ -119,11 +116,46 @@ func _destino_sala() -> StringName:
 	return &"casos_integrados" if modalidad == EjercicioEvidencia.Modalidad.CASOS_INTEGRADOS else &"taller"
 
 
+func _mesa_lista() -> bool:
+	return _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES or (
+		_ruta.destino == &"lecturas" and _ruta.asignacion.get("fase") == "Actividades"
+	)
+
+
+func _aviso_lecturas() -> String:
+	if punto_cercano == atril:
+		return "E · Releer    |    Mesa de análisis →" if _mesa_lista() else "E · Abrir lectura"
+	if punto_cercano == puesto_consulta:
+		return "E · Resolver la tarea" if _mesa_lista() else "Primero termina la lectura en el atril"
+	if punto_cercano != null:
+		return "E · Consultar al tutor"
+	if _mesa_lista():
+		return "Ve a la mesa de análisis, a la derecha"
+	if _ruta.fase == RutaDiagnostico.Fase.COMPLETADO and _ruta.destino != &"lecturas":
+		return "Consulta la bitácora · Práctica libre en el atril"
+	return _ruta.guia_sala()
+
+
+func _interactuar_lecturas() -> void:
+	if punto_cercano == puesto_consulta and not _mesa_lista():
+		return
+	expediente_abierto = true
+	jugador.set_physics_process(false)
+	if punto_cercano == atril or punto_cercano == puesto_consulta:
+		var sesion: String = _ruta.asignacion.get("sesionId", "") if _ruta.destino == &"lecturas" else ""
+		hud.abrir_asignacion(sesion, punto_cercano == atril, punto_cercano == puesto_consulta)
+	else:
+		hud.mostrar_expediente(true, false, true)
+	_actualizar_aviso()
+
+
 func _actualizar_aviso() -> void:
 	$Salida/Cartel.visible = not cerca_de_salida and punto_cercano == null
 	if cerca_de_salida:
 		hud.mostrar_aviso("E · Volver al vestíbulo")
-	elif _cliente != null and atril == null:
+	elif _cliente != null and atril != null:
+		hud.mostrar_aviso(_aviso_lecturas())
+	elif _cliente != null:
 		if _ruta.destino != _destino_sala():
 			hud.mostrar_aviso("Vuelve a la bitácora para ver tu próxima tarea")
 		elif _destino_sala() == &"casos_integrados":
@@ -141,31 +173,13 @@ func _actualizar_aviso() -> void:
 		else:
 			hud.mostrar_aviso("Mesa de práctica al centro · Ayuda en el tablero")
 	elif punto_cercano == null:
-		if not hud.recorrido.actividad_en_mesa.is_empty():
-			hud.mostrar_aviso("Ve a la mesa de análisis, a la derecha")
-		else:
-			hud.mostrar_aviso(_ruta.guia_sala() if _ruta != null else "")
+		hud.mostrar_aviso("")
 	elif punto_cercano == atril:
-		if not hud.recorrido.lectura_en_atril.is_empty():
-			hud.mostrar_aviso("E · Continuar práctica")
-		elif _ruta != null and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
-			hud.mostrar_aviso("E · Releer    |    Mesa de análisis →")
-		else:
-			hud.mostrar_aviso("E · Abrir lectura" if _cliente != null or lectura_atril != null else "Lectura no disponible")
-	elif _diagnostico_pendiente():
-		if punto_cercano == puesto_consulta and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
-			hud.mostrar_aviso("E · Continuar actividades" if _ruta.hay_respuestas else "E · Iniciar actividades")
-		elif _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
-			hud.mostrar_aviso(_ruta.guia_sala())
-		else:
-			hud.mostrar_aviso("Primero termina la lectura en el atril")
+		hud.mostrar_aviso("E · Abrir lectura" if lectura_atril != null else "Lectura no disponible")
 	elif punto_cercano == estacion_actividad:
 		hud.mostrar_aviso("E · Ir a la actividad")
 	elif punto_cercano == puesto_consulta:
-		if not hud.recorrido.actividad_en_mesa.is_empty():
-			hud.mostrar_aviso("E · Responder en la mesa")
-		else:
-			hud.mostrar_aviso(hud.accion_consulta())
+		hud.mostrar_aviso(hud.accion_consulta())
 	else:
 		hud.mostrar_aviso("E · Abrir expediente")
 
@@ -191,9 +205,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 				if punto_cercano == estacion_actividad:
 					iniciar_asignacion()
 					return
-			if not expediente_abierto and _diagnostico_pendiente() and punto_cercano != atril:
-				if punto_cercano == puesto_consulta and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
-					diagnostico_solicitado.emit()
+			if not expediente_abierto and _cliente != null and atril != null:
+				_interactuar_lecturas()
 				return
 			_mostrar_expediente(not expediente_abierto)
 

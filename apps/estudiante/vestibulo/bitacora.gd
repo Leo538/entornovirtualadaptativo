@@ -12,7 +12,6 @@ func _ready() -> void:
 
 func presentar(ruta: RutaDiagnostico) -> void:
 	show()
-	%Cerrar.text = "Volver al vestíbulo"
 	var datos := ruta.asignacion
 	var sala: String = RutaDiagnostico.SALAS.get(ruta.destino, "Mi recorrido")
 	%Destino.text = "BITÁCORA   ·   " + sala.to_upper()
@@ -36,6 +35,10 @@ func presentar(ruta: RutaDiagnostico) -> void:
 				%Tarea.text = datos.mensaje
 				%Motivo.text = datos.motivo
 				%Ayuda.text = datos.get("ayuda", "")
+				if not %Iniciar.visible:
+					%Ayuda.text = "Tu avance está guardado. Vuelve al vestíbulo para recorrer la biblioteca."
+				elif ruta.destino == &"lecturas":
+					%Ayuda.text = "En la mesa puedes consultar el texto o pedir una pista al tutor."
 	$Scroll.scroll_vertical = 0
 	if %Iniciar.visible:
 		%Iniciar.grab_focus()

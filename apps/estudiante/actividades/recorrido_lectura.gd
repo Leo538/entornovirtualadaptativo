@@ -15,6 +15,8 @@ var _actividad: ActividadEvidencia
 var _preguntas: PreguntasLectura
 var _sesion: String
 var _recomendada := ""
+var _desde_mesa := false
+var _texto: LecturaCatalogo
 var _solo_consulta := false
 var lectura_en_atril := ""
 var actividad_en_mesa := ""
@@ -36,7 +38,7 @@ func configurar(
 	_preguntas = actividad.cuestionario
 	libro.actividades_solicitadas.connect(_abrir_actividad)
 	_preguntas.cierre_solicitado.connect(cierre_solicitado.emit)
-	_preguntas.libro_solicitado.connect(vista_solicitada.emit.bind(libro))
+	_preguntas.libro_solicitado.connect(_consultar_texto)
 	_preguntas.respuesta_solicitada.connect(_responder)
 	_preguntas.pista_solicitada.connect(_pedir_pista)
 	_preguntas.avance_solicitado.connect(_actualizar_pregunta)
@@ -53,7 +55,8 @@ func cancelar() -> void:
 	_generacion += 1
 
 
-func iniciar(sesion_recomendada: String = "", consulta: bool = false) -> void:
+func iniciar(sesion_recomendada: String = "", consulta: bool = false, desde_mesa: bool = false) -> void:
+	_desde_mesa = desde_mesa
 	_solo_consulta = consulta
 	_recomendada = sesion_recomendada
 	_reintentar()
@@ -76,7 +79,11 @@ func _reintentar() -> void:
 			return
 		_ruta.recibir(diagnostico.datos)
 		if _ruta.fase != RutaDiagnostico.Fase.COMPLETADO:
-			_abrir_lectura_inicial(diagnostico.datos)
+			if _desde_mesa and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
+				_preparar_practica(diagnostico.datos)
+				_abrir_actividad()
+			else:
+				_abrir_lectura_inicial(diagnostico.datos)
 			return
 	await _abrir_practica(solicitud)
 
@@ -136,6 +143,7 @@ func _finalizar_lectura() -> void:
 	if es_diagnostico:
 		_ruta.recibir(resultado.datos)
 	else:
+		_ruta.asignacion["fase"] = "Actividades"
 		lectura_en_atril = ""
 		actividad_en_mesa = _sesion
 		cambio_de_practica.emit()
@@ -155,11 +163,19 @@ func _preparar_practica(datos: Dictionary) -> void:
 	_recibos = datos.respuestas
 	_envio = {}
 	_recargar = false
+	_texto = LecturaCatalogo.desde_api(datos.lectura)
 	_preguntas.cargar_texto(datos.lectura)
 	_actualizar_pregunta()
+	if _desde_mesa or not _recomendada.is_empty():
+		return
 	vista_solicitada.emit(_libro)
-	_libro.abrir(LecturaCatalogo.desde_api(datos.lectura))
+	_libro.abrir(_texto)
 	_libro.habilitar_actividades(_pendientes.is_empty())
+
+
+func _consultar_texto(fuente: String) -> void:
+	vista_solicitada.emit(_libro)
+	_libro.consultar(_texto, fuente)
 
 
 func _abrir_actividad() -> void:
@@ -171,7 +187,7 @@ func _actualizar_pregunta() -> void:
 	if _pendientes.is_empty():
 		_preguntas.mostrar_resumen(_recibos)
 	else:
-		_preguntas.mostrar_pregunta(_pendientes[0], _pendientes.size() + _recibos.size())
+		_preguntas.mostrar_pregunta(_pendientes[0], int(_pendientes.back().orden))
 	if _preguntas.is_visible_in_tree():
 		vista_solicitada.emit(_actividad)
 
@@ -186,7 +202,7 @@ func _pedir_pista() -> void:
 	if ayuda.correcto():
 		_preguntas.mostrar_pista(ayuda.datos.texto)
 	else:
-		_preguntas.mostrar_pista("Sin conexión. Vuelve a abrir la mesa para consultar la pista.")
+		_preguntas.error_de_pista()
 
 
 func _responder(codigo: String) -> void:
@@ -217,9 +233,10 @@ func _responder(codigo: String) -> void:
 	_recibos.append(respuesta.datos)
 	_pendientes.pop_front()
 	_envio = {}
-	if not _recomendada.is_empty() and _pendientes.is_empty():
+	if _desde_mesa and _recomendada.is_empty() and _pendientes.is_empty():
+		_ruta.consultar(_cliente)
+	elif not _recomendada.is_empty() and _pendientes.is_empty():
 		actividad_en_mesa = ""
 		_ruta.actualizar_practica(_cliente)
 		cambio_de_practica.emit()
 	_preguntas.mostrar_recibo(respuesta.datos, _pendientes.is_empty())
-	_libro.habilitar_actividades(_pendientes.is_empty())

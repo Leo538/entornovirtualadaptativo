@@ -6,6 +6,7 @@ const CARACTERES_POR_PAGINA := 560
 
 var titulo: String
 var tipologia: String
+var inicio_b := 0
 var paginas: PackedStringArray
 
 
@@ -14,9 +15,19 @@ static func desde_api(datos: Dictionary) -> LecturaCatalogo:
 	lectura.titulo = datos["titulo"]
 	lectura.tipologia = datos["tipologia"]
 	var bloques: Array = datos["parrafos"].duplicate()
+	if es_expediente(datos):
+		lectura.paginas = _paginar(bloques.slice(0, 2))
+		lectura.inicio_b = lectura.paginas.size()
+		lectura.paginas.append_array(_paginar(bloques.slice(2)))
+		lectura.paginas.append_array(_paginar([datos.referencia]))
+		return lectura
 	bloques.append(datos["referencia"])
 	lectura.paginas = _paginar(bloques)
 	return lectura
+
+
+static func es_expediente(datos: Dictionary) -> bool:
+	return datos.get("id") == 1001 and datos.parrafos.size() == 4
 
 
 static func cargar(catalogo: JSON) -> Array[LecturaCatalogo]:
