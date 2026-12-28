@@ -131,6 +131,14 @@ theme_type_variation = &"Ayuda"
 text = ""
 autowrap_mode = 3
 
+[node name="PerfilLector" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="Button"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Alternativa"
+text = "Ver mi perfil lector"
+custom_minimum_size = Vector2(0, 42)
+mouse_default_cursor_shape = 2
+
 [node name="Acciones" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="HBoxContainer"]
 theme_override_constants/separation = 12
 

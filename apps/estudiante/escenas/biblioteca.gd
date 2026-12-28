@@ -3,6 +3,7 @@ extends Node2D
 ## Comportamiento común de las salas de la biblioteca.
 
 signal regreso_solicitado
+signal diagnostico_solicitado
 
 @export var mapa: Node2D
 @export var modalidad: EjercicioEvidencia.Modalidad = EjercicioEvidencia.Modalidad.LECTURA
@@ -19,6 +20,7 @@ signal regreso_solicitado
 var personaje: String
 var caso: CatalogoCasos.Caso
 var lectura_atril: LecturaCatalogo
+var _ruta: RutaDiagnostico
 var _cliente: ClienteLecturas
 var _estudiante_id: String
 var punto_cercano: PuntoInteraccion
@@ -31,7 +33,8 @@ func configurar(avatar: String, asignado: CatalogoCasos.Caso) -> void:
 	caso = asignado
 
 
-func conectar_lecturas(cliente: ClienteLecturas, estudiante_id: String) -> void:
+func conectar_lecturas(cliente: ClienteLecturas, estudiante_id: String, ruta: RutaDiagnostico) -> void:
+	_ruta = ruta
 	_cliente = cliente
 	_estudiante_id = estudiante_id
 
@@ -42,7 +45,10 @@ func _ready() -> void:
 	jugador.global_position = mapa.get_node("PuntoDeEntrada").global_position
 	jugador.elegir_avatar(personaje)
 	if _cliente != null:
-		hud.configurar_atril(_cliente, _estudiante_id)
+		hud.configurar_atril(_cliente, _estudiante_id, _ruta)
+		hud.perfil_solicitado.connect(diagnostico_solicitado.emit)
+		_ruta.actualizada.connect(_actualizar_ruta)
+		_actualizar_ruta()
 	elif atril != null:
 		# La escena aislada y las pruebas sin servidor conservan el catálogo de demostración.
 		var lecturas := LecturaCatalogo.cargar(catalogo_atril)
@@ -87,14 +93,33 @@ func _actualizar_salida(cerca: bool) -> void:
 	_actualizar_aviso()
 
 
+func _diagnostico_pendiente() -> bool:
+	return _ruta != null and _ruta.fase != RutaDiagnostico.Fase.COMPLETADO
+
+
+func _actualizar_ruta() -> void:
+	mapa.get_node("Rotulos/Mesa").texto = "Mesa de análisis" if _diagnostico_pendiente() else "Tutor"
+	_actualizar_aviso()
+
+
 func _actualizar_aviso() -> void:
 	$Salida/Cartel.visible = not cerca_de_salida and punto_cercano == null
 	if cerca_de_salida:
 		hud.mostrar_aviso("E · Volver al vestíbulo")
 	elif punto_cercano == null:
-		hud.mostrar_aviso("")
+		hud.mostrar_aviso(_ruta.guia_sala() if _ruta != null else "")
 	elif punto_cercano == atril:
-		hud.mostrar_aviso("E · Abrir lectura" if _cliente != null or lectura_atril != null else "Lectura no disponible")
+		if _ruta != null and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
+			hud.mostrar_aviso("E · Releer    |    Mesa de análisis →")
+		else:
+			hud.mostrar_aviso("E · Abrir lectura" if _cliente != null or lectura_atril != null else "Lectura no disponible")
+	elif _diagnostico_pendiente():
+		if punto_cercano == puesto_consulta and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
+			hud.mostrar_aviso("E · Continuar actividades" if _ruta.hay_respuestas else "E · Iniciar actividades")
+		elif _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
+			hud.mostrar_aviso(_ruta.guia_sala())
+		else:
+			hud.mostrar_aviso("Primero termina la lectura en el atril")
 	elif punto_cercano == estacion_actividad:
 		hud.mostrar_aviso("E · Ir a la actividad")
 	elif punto_cercano == puesto_consulta:
@@ -111,6 +136,11 @@ func _unhandled_input(evento: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			regreso_solicitado.emit()
 		elif punto_cercano != null:
+			get_viewport().set_input_as_handled()
+			if not expediente_abierto and _diagnostico_pendiente() and punto_cercano != atril:
+				if punto_cercano == puesto_consulta and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
+					diagnostico_solicitado.emit()
+				return
 			_mostrar_expediente(not expediente_abierto)
 
 

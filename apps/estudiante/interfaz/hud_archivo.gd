@@ -2,6 +2,7 @@ class_name HudArchivo
 extends CanvasLayer
 
 signal cierre_solicitado
+signal perfil_solicitado
 
 var caso: CatalogoCasos.Caso
 var modalidad: EjercicioEvidencia.Modalidad
@@ -15,6 +16,7 @@ func _ready() -> void:
 	%Desplazamiento.resized.connect(_ajustar_lectura)
 	_ajustar_lectura()
 	%Cerrar.pressed.connect(cierre_solicitado.emit)
+	%PerfilLector.pressed.connect(perfil_solicitado.emit)
 	libro.cierre_solicitado.connect(cierre_solicitado.emit)
 	%IrActividad.pressed.connect(_ir_a_actividad)
 	actividad.lectura_solicitada.connect(_ir_a_lectura)
@@ -45,12 +47,20 @@ func accion_consulta() -> String:
 			return "E · Consultar al tutor"
 
 
-func configurar_atril(cliente: ClienteLecturas, estudiante_id: String) -> void:
+func configurar_atril(cliente: ClienteLecturas, estudiante_id: String, ruta: RutaDiagnostico) -> void:
+	get_viewport().size_changed.connect(_ubicar_aviso)
+	_ubicar_aviso()
 	libro.ruta_marcas = "user://marcas_%s.cfg" % estudiante_id.validate_filename()
-	recorrido.configurar(cliente, libro, actividad)
+	recorrido.configurar(cliente, libro, actividad, ruta)
 	recorrido.vista_solicitada.connect(_mostrar_vista)
 	recorrido.cierre_solicitado.connect(cierre_solicitado.emit)
 	actividad.cuestionario.resultado_mostrado.connect(_enfocar_resultado)
+
+
+func _ubicar_aviso() -> void:
+	# El letrero de la salida está en la parte inferior, a la izquierda del centro.
+	var ancho := get_viewport().get_visible_rect().size.x
+	%Aviso.size_flags_horizontal = Control.SIZE_SHRINK_END if ancho >= 780 else Control.SIZE_SHRINK_CENTER
 
 
 func abrir_documento(lectura: LecturaCatalogo) -> void:
@@ -63,6 +73,7 @@ func abrir_documento(lectura: LecturaCatalogo) -> void:
 
 
 func _preparar_lectura() -> void:
+	%PerfilLector.hide()
 	%Categoria.text = "EXPEDIENTE  ·  LECTURA INICIAL"
 	%Titulo.text = caso.titulo
 	%Texto.text = caso.texto
@@ -83,6 +94,7 @@ func _preparar_consulta() -> void:
 			%Texto.text = ejercicio.apoyo
 			%Apoyo.text = ejercicio.pregunta
 		_:
+			%PerfilLector.visible = recorrido.configurado()
 			%Categoria.text = "LECTURAS  ·  ORIENTACIÓN DEL TUTOR"
 			%Texto.text = ejercicio.pregunta
 			%Apoyo.text = ejercicio.pista

@@ -1,20 +1,38 @@
 class_name IndicadorAcceso
 extends CanvasLayer
 
+var _ruta: RutaDiagnostico
+var _cerca := false
+
 
 func _ready() -> void:
 	$Duracion.timeout.connect(mostrar_acceso.bind(true))
 
 
+func seguir_ruta(ruta: RutaDiagnostico) -> void:
+	_ruta = ruta
+	ruta.actualizada.connect(_actualizar_guia)
+	_actualizar_guia()
+
+
+func _actualizar_guia() -> void:
+	if not _cerca:
+		mostrar_acceso(false)
+
+
 func mostrar_acceso(cerca: bool) -> void:
+	_cerca = cerca
 	$Duracion.stop()
 	%Aviso.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	%Texto.autowrap_mode = TextServer.AUTOWRAP_OFF
 	%Texto.theme_type_variation = &"TextoHud"
-	%Texto.text = "E · Entrar"
+	%Texto.text = "E · Entrar" if cerca else ""
+	if not cerca and _ruta != null:
+		%Texto.text = _ruta.guia_vestibulo()
+		%Texto.theme_type_variation = &"CampoTitulo"
 	$Centro.offset_top = -14.0
 	$Centro.offset_bottom = -14.0
-	%Aviso.visible = cerca
+	%Aviso.visible = not %Texto.text.is_empty()
 
 
 func mostrar_mensaje(mensaje: String) -> void:

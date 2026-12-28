@@ -1,6 +1,10 @@
 extends Area2D
 
-@export var texto: String
+@export var texto: String:
+	set(valor):
+		texto = valor
+		if is_node_ready():
+			$Centro/Placa/Nombre.text = valor
 
 
 func _ready() -> void:

@@ -9,6 +9,25 @@ internal static class Endpoints
     public static void MapearRecorrido(this RouteGroupBuilder api)
     {
         api.MapGet("/yo", (ClaimsPrincipal usuario) => new { id = Estudiante(usuario) });
+        api.MapPost("/diagnostico", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.IniciarDiagnostico(Estudiante(usuario), ct))).Produces<SesionDto>().Produces(404);
+
+        api.MapGet("/diagnostico", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.Diagnostico(Estudiante(usuario), ct))).Produces<SesionDto>().Produces(404);
+
+        api.MapPut("/sesiones/{id:guid}/lectura-finalizada", (Guid id, ClaimsPrincipal usuario,
+            Recorrido servicio, CancellationToken ct) =>
+            Modificar(() => servicio.FinalizarLectura(Estudiante(usuario), id, ct)))
+            .Produces<SesionDto>().Produces(404).ProducesProblem(409);
+
+        api.MapGet("/perfil-lector", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.PerfilLector(Estudiante(usuario), ct))).Produces<PerfilLectorDto>().Produces(404);
+
+        api.MapPost("/sesiones/{id:guid}/ayudas", (Guid id, SolicitudAyuda datos, ClaimsPrincipal usuario,
+            Recorrido servicio, CancellationToken ct) =>
+            Modificar(() => servicio.PedirAyuda(Estudiante(usuario), id, datos.PreguntaId, ct)))
+            .Produces<AyudaDto>().Produces(404).ProducesProblem(409);
+
         api.MapGet("/lecturas/{origenId:int}", async (int origenId, Recorrido servicio, CancellationToken ct) =>
             Encontrado(await servicio.Lectura(origenId, ct))).Produces<LecturaDto>().Produces(404);
 
@@ -26,7 +45,9 @@ internal static class Endpoints
             Recorrido servicio, CancellationToken ct) =>
             Encontrado(await servicio.Consultar(Estudiante(usuario), id, ct))).Produces<SesionDto>().Produces(404);
 
-        api.MapPost("/sesiones/{id:guid}/respuestas", Responder)
+        api.MapPost("/sesiones/{id:guid}/respuestas", (Guid id, EnvioDto envio, ClaimsPrincipal usuario,
+            Recorrido servicio, CancellationToken ct) =>
+            Modificar(() => servicio.Responder(Estudiante(usuario), id, envio, ct)))
             .Produces<ResultadoDto>().ProducesProblem(400).Produces(404).ProducesProblem(409);
     }
 
@@ -36,12 +57,11 @@ internal static class Endpoints
     private static IResult Encontrado<T>(T? resultado) where T : class =>
         resultado == null ? Results.NotFound() : Results.Ok(resultado);
 
-    private static async Task<IResult> Responder(Guid id, EnvioDto envio, ClaimsPrincipal usuario,
-        Recorrido servicio, CancellationToken ct)
+    private static async Task<IResult> Modificar<T>(Func<Task<T?>> operacion) where T : class
     {
         try
         {
-            return Encontrado(await servicio.Responder(Estudiante(usuario), id, envio, ct));
+            return Encontrado(await operacion());
         }
         catch (ConflictoDeSesion ex)
         {

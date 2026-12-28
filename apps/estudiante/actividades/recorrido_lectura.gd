@@ -8,6 +8,7 @@ signal cierre_solicitado
 const LECTURA_ID := 20
 
 var _cliente: ClienteLecturas
+var _ruta: RutaDiagnostico
 var _libro: LibroLecturas
 var _actividad: ActividadEvidencia
 var _preguntas: PreguntasLectura
@@ -19,8 +20,12 @@ var _recargar := false
 var _generacion := 0
 
 
-func configurar(cliente: ClienteLecturas, libro: LibroLecturas, actividad: ActividadEvidencia) -> void:
+func configurar(
+		cliente: ClienteLecturas, libro: LibroLecturas, actividad: ActividadEvidencia, ruta: RutaDiagnostico
+) -> void:
 	_cliente = cliente
+	_ruta = ruta
+	libro.fin_lectura_solicitado.connect(_finalizar_lectura)
 	_libro = libro
 	_actividad = actividad
 	_preguntas = actividad.cuestionario
@@ -48,9 +53,20 @@ func iniciar() -> void:
 	vista_solicitada.emit(self)
 	$Contenido/Mensaje.text = "Recuperando la lectura y tus actividades…"
 	$Contenido/Reintentar.hide()
-	var respuesta := await _cliente.iniciar_o_retomar(LECTURA_ID)
+	if _ruta.fase != RutaDiagnostico.Fase.COMPLETADO:
+		var diagnostico := await _cliente.abrir_lectura_inicial()
+		if not _aceptar(diagnostico, solicitud):
+			return
+		_ruta.recibir(diagnostico.datos)
+		if _ruta.fase != RutaDiagnostico.Fase.COMPLETADO:
+			_abrir_lectura_inicial(diagnostico.datos)
+			return
+	await _abrir_practica(solicitud)
+
+
+func _aceptar(respuesta: ClienteLecturas.Resultado, solicitud: int) -> bool:
 	if solicitud != _generacion:
-		return
+		return false
 	if not respuesta.correcto():
 		var mensaje := "No se pudo cargar la lectura. Comprueba tu conexión y vuelve a intentarlo."
 		if respuesta.codigo == 404:
@@ -60,6 +76,38 @@ func iniciar() -> void:
 		$Contenido/Mensaje.text = mensaje
 		$Contenido/Reintentar.show()
 		$Contenido/Reintentar.grab_focus()
+		return false
+	return true
+
+
+func _abrir_lectura_inicial(datos: Dictionary) -> void:
+	_sesion = datos.id
+	vista_solicitada.emit(_libro)
+	var pendiente := _ruta.fase == RutaDiagnostico.Fase.LECTURA
+	_libro.abrir(LecturaCatalogo.desde_api(datos.lectura), _sesion if pendiente else "")
+
+
+func _finalizar_lectura() -> void:
+	if _ruta.fase != RutaDiagnostico.Fase.LECTURA:
+		return
+	var solicitud := _generacion
+	_libro.confirmar_lectura(true)
+	var resultado := await _cliente.finalizar_lectura(_sesion)
+	if solicitud != _generacion:
+		# El alumno pudo cerrar el libro mientras el servidor guardaba la lectura.
+		if resultado.correcto() and not _libro.is_visible_in_tree():
+			_ruta.recibir(resultado.datos)
+		return
+	if not resultado.correcto():
+		_libro.confirmar_lectura(false)
+		return
+	_ruta.recibir(resultado.datos)
+	cierre_solicitado.emit()
+
+
+func _abrir_practica(solicitud: int) -> void:
+	var respuesta := await _cliente.iniciar_o_retomar(LECTURA_ID)
+	if not _aceptar(respuesta, solicitud):
 		return
 	var datos := respuesta.datos
 	_sesion = datos.id
@@ -94,7 +142,7 @@ func _responder(codigo: String) -> void:
 		return
 	if _envio.is_empty():
 		_envio = {
-			"envioId": _nuevo_id(),
+			"envioId": ClienteLecturas.nuevo_id_envio(),
 			"preguntaId": int(_pendientes[0].id),
 			"codigo": codigo
 		}
@@ -117,12 +165,3 @@ func _responder(codigo: String) -> void:
 	_envio = {}
 	_preguntas.mostrar_recibo(respuesta.datos, _pendientes.is_empty())
 	_libro.habilitar_actividades(_pendientes.is_empty())
-
-
-static func _nuevo_id() -> String:
-	# UUID v4 generado una sola vez por confirmación, incluso si se pierde el recibo.
-	var bytes := Crypto.new().generate_random_bytes(16)
-	bytes[6] = (bytes[6] & 0x0f) | 0x40
-	bytes[8] = (bytes[8] & 0x3f) | 0x80
-	var hexadecimal := bytes.hex_encode()
-	return hexadecimal.insert(20, "-").insert(16, "-").insert(12, "-").insert(8, "-")

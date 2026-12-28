@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://actividades/preguntas_lectura.gd" id="2_preguntas"]
+
+[node name="Cuestionario" type="VBoxContainer"]
+theme_override_constants/separation = 14
+script = ExtResource("2_preguntas")
+
+[node name="Progreso" type="Label" parent="."]
+theme_type_variation = &"Dorado"
+autowrap_mode = 3
+
+[node name="Cuerpo" type="BoxContainer" parent="."]
+theme_override_constants/separation = 24
+
+[node name="Documento" type="VBoxContainer" parent="Cuerpo"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="TituloLectura" type="Label" parent="Cuerpo/Documento"]
+theme_type_variation = &"Encabezado"
+autowrap_mode = 3
+
+[node name="Papel" type="PanelContainer" parent="Cuerpo/Documento"]
+size_flags_vertical = 3
+theme_type_variation = &"Aviso"
+
+[node name="Scroll" type="ScrollContainer" parent="Cuerpo/Documento/Papel"]
+custom_minimum_size = Vector2(0, 300)
+horizontal_scroll_mode = 3
+
+[node name="Texto" type="Label" parent="Cuerpo/Documento/Papel/Scroll"]
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LecturaCompacta"
+
+[node name="Actividad" type="VBoxContainer" parent="Cuerpo"]
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.06
+theme_override_constants/separation = 10
+
+[node name="Consigna" type="Label" parent="Cuerpo/Actividad"]
+autowrap_mode = 3
+theme_type_variation = &"TextoHud"
+
+[node name="Opciones" type="VBoxContainer" parent="Cuerpo/Actividad"]
+theme_override_constants/separation = 8
+
+[node name="Retroalimentacion" type="VBoxContainer" parent="Cuerpo/Actividad"]
+visible = false
+theme_override_constants/separation = 4
+
+[node name="Estado" type="Label" parent="Cuerpo/Actividad/Retroalimentacion"]
+autowrap_mode = 3
+
+[node name="Detalle" type="Label" parent="Cuerpo/Actividad/Retroalimentacion"]
+autowrap_mode = 3
+theme_type_variation = &"Ayuda"
+
+[node name="Confirmar" type="Button" parent="Cuerpo/Actividad"]
+custom_minimum_size = Vector2(0, 44)
+text = "Confirmar respuesta"
+mouse_default_cursor_shape = 2
+
+[node name="Separador" type="HSeparator" parent="."]
+
+[node name="Acciones" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Consultar" type="Button" parent="Acciones"]
+text = "Volver al libro"
+size_flags_horizontal = 3
+theme_type_variation = &"Alternativa"
+custom_minimum_size = Vector2(0, 40)
+mouse_default_cursor_shape = 2
+
+[node name="Salir" type="Button" parent="Acciones"]
+text = "Volver a la sala"
+theme_type_variation = &"Alternativa"
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2

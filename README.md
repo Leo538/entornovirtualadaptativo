@@ -6,11 +6,11 @@ Desarrollar un entorno virtual que adapte progresivamente las lecturas y las
 actividades al desempeño de los estudiantes de Ingeniería de Software de la UTA
 para apoyar la comprensión lectora literal, inferencial y crítica.
 
-El primer recorrido persistente conecta la Sala de Lecturas de Godot con
-ASP.NET Core y PostgreSQL. En el atril se puede leer «Otavalo, una joya
-para visitar», responder tres preguntas y retomar el trabajo después de
-cerrar el juego. Las secciones de alcance y arquitectura describen
-también los incrementos previstos.
+El diagnóstico inicial y la práctica del atril usan el banco de «Otavalo,
+una joya para visitar». Godot recupera desde ASP.NET Core y PostgreSQL
+las preguntas asignadas, las respuestas y el perfil lector de cada cuenta.
+Las secciones de alcance y arquitectura describen también los incrementos
+previstos.
 
 Consulta la [guía local de la API](services/api/README.md) para preparar
 las cuentas, importar el banco y ejecutar las pruebas con Docker Compose.
@@ -113,17 +113,43 @@ una afirmación y justificar su elección.
    `apps/estudiante/project.godot` con Godot 4.8 y pulsa F5.
 2. Inicia sesión con una de las dos cuentas locales. En el primer ingreso
    elige un personaje y completa la encuesta de demostración.
-3. Cruza el patio hacia la puerta oeste, entra en Lecturas y acércate al
-   atril. Pulsa E para abrir el libro.
-4. En **Actividades** puedes consultar el texto mientras respondes. Al
-   confirmar, la API guarda tu elección y devuelve una justificación.
-   Si pierdes la conexión, puedes reenviar la misma respuesta.
-5. Cierra el juego tras la primera confirmación. Al ingresar con la misma
-   cuenta y abrir **Actividades**, continúa en la segunda pregunta. Al
-   terminar las tres se muestra un resumen. **Volver a la sala** devuelve
-   el control al personaje junto al atril.
+3. En el vestíbulo, sigue la indicación hacia **Lecturas**, al oeste del
+   patio. Camina con WASD o las flechas y pulsa E junto a la puerta.
+4. Acércate al atril central y pulsa E. Lee «Otavalo, una joya para visitar»
+   a tu ritmo. **Volver a la sala** cierra el libro sin confirmar la lectura.
+   **Terminé de leer** guarda la fase y habilita la mesa de análisis.
+5. Ve a la mesa de la derecha y pulsa E para responder las seis preguntas.
+   Puedes consultar el texto, pedir una pista y corregir una vez cada error.
+   El perfil cuenta la primera respuesta y registra las correcciones aparte.
+6. Revisa los resultados por dimensión y pulsa **Continuar a la biblioteca**.
+   Después del diagnóstico el tutor ofrece **Ver mi perfil lector** y el
+   botón **Actividades** del atril abre las tres preguntas de práctica.
 
-El atril usa la lectura 20 de la API. La encuesta, los demás puestos y
-las otras salas conservan su comportamiento de demostración. Las marcas
-del libro y el avatar se guardan en el dispositivo. El diagnóstico, el
-motor adaptativo y el panel docente quedan para incrementos posteriores.
+### Al volver a ingresar
+
+El vestíbulo muestra **Continuar lectura** si falta confirmar el libro o
+**Continuar actividades** si ya puedes ir a la mesa. La API conserva las
+asignaciones, las respuestas y el perfil. Los diagnósticos completados
+permiten entrar directamente al vestíbulo sin repetir el cuestionario.
+
+La última página del diagnóstico se recuerda en el dispositivo por cuenta
+y sesión, junto con las marcas del libro. El avatar y la encuesta también
+se guardan localmente. El motor adaptativo y el panel docente quedan para
+incrementos posteriores.
+
+## Pruebas de Godot sin conexión
+
+Con Godot 4.8 disponible como `godot` en el PATH, ejecuta desde la raíz
+del repositorio los siguientes comandos.
+
+```powershell
+godot --headless --path apps/estudiante --import
+godot --headless --path apps/estudiante --script res://pruebas/diagnostico.gd
+godot --headless --path apps/estudiante --script res://pruebas/recorrido.gd
+```
+
+La prueba del diagnóstico simula la respuesta del servidor para comprobar
+el ingreso al vestíbulo, el bloqueo de la mesa, la confirmación del libro,
+la reanudación con pista, los reenvíos, la corrección y el resumen. La prueba
+de recorrido cubre el ingreso y la navegación. Ambas deben terminar con
+cero fallos. Para probar la persistencia real, sigue la [guía de integración con PostgreSQL](services/api/README.md).

@@ -16,8 +16,19 @@ public sealed class Lectura
     public List<Pregunta> Preguntas { get; init; } = [];
 
     public IEnumerable<Pregunta> SeleccionarPreguntas() =>
-        Enum.GetValues<Nivel>().Select(nivel => Preguntas
-            .Where(p => p.Nivel == nivel).OrderBy(p => p.OrigenId).First());
+        Enum.GetValues<Nivel>().Select(nivel => PorNivel(nivel).First());
+
+    public IEnumerable<Pregunta> SeleccionarDiagnostico()
+    {
+        // El primer ítem de cada dimensión se reserva para la práctica del atril.
+        foreach (var ronda in new[] { 1, 2 })
+            foreach (var nivel in Enum.GetValues<Nivel>())
+                yield return PorNivel(nivel).ElementAtOrDefault(ronda)
+                    ?? throw new InvalidOperationException($"Faltan preguntas de nivel {nivel} para el diagnóstico.");
+    }
+
+    private IEnumerable<Pregunta> PorNivel(Nivel nivel) =>
+        Preguntas.Where(p => p.Nivel == nivel).OrderBy(p => p.OrigenId);
 }
 
 public sealed class Pregunta

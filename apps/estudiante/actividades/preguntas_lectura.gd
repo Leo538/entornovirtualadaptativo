@@ -32,6 +32,22 @@ func _ajustar() -> void:
 	desplazamiento.custom_minimum_size.y = 162 if compacto else 300
 
 
+func usar_en_diagnostico() -> void:
+	$Acciones.hide()
+	$Separador.hide()
+
+
+func identificar_diagnostico(intento: int) -> void:
+	var titulo := "DIAGNÓSTICO INICIAL" if intento == 1 else "CORRECCIÓN"
+	$Progreso.text = "%s   ·   %s" % [titulo, $Progreso.text]
+
+
+func bloquear_opciones(bloquear: bool) -> void:
+	confirmar.disabled = bloquear or _grupo.get_pressed_button() == null
+	for boton: Button in opciones.get_children():
+		boton.disabled = bloquear
+
+
 func cargar_texto(lectura: Dictionary) -> void:
 	$Cuerpo/Documento/TituloLectura.text = lectura.titulo
 	var parrafos: Array = lectura.parrafos.duplicate()
@@ -79,11 +95,9 @@ func _confirmar() -> void:
 	var seleccion := _grupo.get_pressed_button()
 	if seleccion == null:
 		return
-	confirmar.disabled = true
+	bloquear_opciones(true)
 	confirmar.text = "Enviando…"
 	resultado.hide()
-	for boton: Button in opciones.get_children():
-		boton.disabled = true
 	# Mantener el contraste de la opción elegida mientras se confirma o se reintenta.
 	seleccion.add_theme_color_override("font_disabled_color", Color("#8ffce0"))
 	seleccion.add_theme_stylebox_override("disabled", seleccion.get_theme_stylebox("pressed"))

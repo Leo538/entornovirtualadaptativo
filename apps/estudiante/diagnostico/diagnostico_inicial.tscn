@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://diagnostico/diagnostico_inicial.gd" id="1_flujo"]
+[ext_resource type="PackedScene" path="res://interfaz/fondo_ingreso.tscn" id="2_fondo"]
+[ext_resource type="PackedScene" path="res://actividades/preguntas_lectura.tscn" id="3_preguntas"]
+[ext_resource type="PackedScene" path="res://diagnostico/resumen_perfil.tscn" id="4_resumen"]
+
+[node name="DiagnosticoInicial" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_flujo")
+
+[node name="Fondo" parent="." instance=ExtResource("2_fondo")]
+
+[node name="Desplazamiento" type="ScrollContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+follow_focus = true
+horizontal_scroll_mode = 3
+
+[node name="Centro" type="HBoxContainer" parent="Desplazamiento"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+
+[node name="Estado" type="PanelContainer" parent="Desplazamiento/Centro"]
+unique_name_in_owner = true
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(540, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Contenido" type="VBoxContainer" parent="Desplazamiento/Centro/Estado"]
+theme_override_constants/separation = 14
+
+[node name="Titulo" type="Label" parent="Desplazamiento/Centro/Estado/Contenido"]
+theme_type_variation = &"Encabezado"
+text = "Diagnóstico inicial"
+
+[node name="Mensaje" type="Label" parent="Desplazamiento/Centro/Estado/Contenido"]
+unique_name_in_owner = true
+theme_type_variation = &"Ayuda"
+autowrap_mode = 3
+text = "Recuperando tu avance…"
+
+[node name="Recargar" type="Button" parent="Desplazamiento/Centro/Estado/Contenido"]
+unique_name_in_owner = true
+visible = false
+text = "Volver a conectar"
+custom_minimum_size = Vector2(0, 44)
+mouse_default_cursor_shape = 2
+
+[node name="Volver" type="Button" parent="Desplazamiento/Centro/Estado/Contenido"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Alternativa"
+text = "Volver a la biblioteca"
+custom_minimum_size = Vector2(0, 44)
+mouse_default_cursor_shape = 2
+
+[node name="Evaluacion" type="PanelContainer" parent="Desplazamiento/Centro"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(1050, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Contenido" type="VBoxContainer" parent="Desplazamiento/Centro/Evaluacion"]
+theme_override_constants/separation = 12
+
+[node name="Cuestionario" parent="Desplazamiento/Centro/Evaluacion/Contenido" instance=ExtResource("3_preguntas")]
+unique_name_in_owner = true
+
+[node name="Separador" type="HSeparator" parent="Desplazamiento/Centro/Evaluacion/Contenido"]
+
+[node name="Pie" type="BoxContainer" parent="Desplazamiento/Centro/Evaluacion/Contenido"]
+unique_name_in_owner = true
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="Detalle" type="Label" parent="Desplazamiento/Centro/Evaluacion/Contenido/Pie"]
+unique_name_in_owner = true
+theme_type_variation = &"Ayuda"
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="Pista" type="Button" parent="Desplazamiento/Centro/Evaluacion/Contenido/Pie"]
+unique_name_in_owner = true
+theme_type_variation = &"Alternativa"
+custom_minimum_size = Vector2(164, 42)
+text = "Pedir una pista"
+mouse_default_cursor_shape = 2
+
+[node name="Corregir" type="Button" parent="Desplazamiento/Centro/Evaluacion/Contenido/Pie"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Alternativa"
+custom_minimum_size = Vector2(184, 42)
+text = "Volver a intentar"
+mouse_default_cursor_shape = 2
+
+[node name="Resumen" parent="Desplazamiento/Centro" instance=ExtResource("4_resumen")]
+unique_name_in_owner = true
+visible = false

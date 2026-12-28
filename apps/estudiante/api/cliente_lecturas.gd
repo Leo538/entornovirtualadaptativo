@@ -52,6 +52,23 @@ func autenticar(usuario: String, clave: String) -> String:
 	return identidad.datos.get("id", "")
 
 
+func recuperar_diagnostico() -> Resultado:
+	return await _solicitar("/diagnostico", HTTPClient.METHOD_GET)
+
+
+func abrir_lectura_inicial() -> Resultado:
+	return await _solicitar("/diagnostico", HTTPClient.METHOD_POST)
+
+
+func finalizar_lectura(sesion: String) -> Resultado:
+	return await _solicitar("/sesiones/%s/lectura-finalizada" % sesion.uri_encode(), HTTPClient.METHOD_PUT)
+
+
+func pedir_ayuda(sesion: String, pregunta_id: int) -> Resultado:
+	return await _solicitar("/sesiones/%s/ayudas" % sesion.uri_encode(), HTTPClient.METHOD_POST,
+			{"preguntaId": pregunta_id})
+
+
 func iniciar_o_retomar(origen: int) -> Resultado:
 	return await _solicitar("/lecturas/%d/sesion" % origen, HTTPClient.METHOD_POST)
 
@@ -88,3 +105,13 @@ func _solicitar(ruta: String, metodo: HTTPClient.Method, cuerpo: Dictionary = {}
 	if not bytes.is_empty() and json.parse(bytes.get_string_from_utf8()) == OK and json.data is Dictionary:
 		contenido = json.data
 	return Resultado.new(codigo, contenido, contenido.get("detail", ""))
+
+
+
+static func nuevo_id_envio() -> String:
+	# UUID v4 generado una sola vez por confirmación, incluso si se pierde el recibo.
+	var bytes := Crypto.new().generate_random_bytes(16)
+	bytes[6] = (bytes[6] & 0x0f) | 0x40
+	bytes[8] = (bytes[8] & 0x3f) | 0x80
+	var hexadecimal := bytes.hex_encode()
+	return hexadecimal.insert(20, "-").insert(16, "-").insert(12, "-").insert(8, "-")

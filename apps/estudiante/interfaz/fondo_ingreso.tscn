@@ -2,8 +2,6 @@
 
 [ext_resource type="Texture2D" path="res://recursos/interfaz/campus.png" id="1_campus"]
 
-[ext_resource type="PackedScene" path="res://interfaz/marca.tscn" id="2_marca"]
-
 [node name="FondoIngreso" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -42,7 +40,3 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"SombraIngreso"
 mouse_filter = 2
-
-[node name="Marca" parent="." instance=ExtResource("2_marca")]
-offset_left = 32.0
-offset_top = 19.0
