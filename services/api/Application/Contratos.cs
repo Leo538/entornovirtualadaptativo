@@ -15,6 +15,7 @@ public interface ISesiones
     Task<Sesion?> Activa(string estudiante, int lecturaId, CancellationToken ct);
     Task<Sesion?> Diagnostico(string estudiante, CancellationToken ct);
     Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, TipoSesion tipo, CancellationToken ct);
+    Task<Sesion?> FinalizarLectura(string estudiante, Guid id, CancellationToken ct);
     Task<Asignacion?> PedirAyuda(string estudiante, Guid id, int preguntaId, CancellationToken ct);
     Task<Respuesta?> Responder(string estudiante, Guid id, EnvioDto envio, CancellationToken ct);
 }
@@ -38,12 +39,13 @@ public sealed record ResultadoDto(Guid EnvioId, int PreguntaId, string Codigo, b
 }
 
 public sealed record SesionDto(Guid Id, LecturaDto Lectura, PreguntaDto[] Pendientes, ResultadoDto[] Respuestas,
-    string Tipo, PerfilLectorDto? Perfil)
+    string Tipo, PerfilLectorDto? Perfil, string? Fase)
 {
     public static SesionDto De(Sesion sesion)
     {
         var ordenadas = sesion.Asignaciones.OrderBy(a => a.Orden).ToArray();
-        var pendientes = ordenadas.Where(a => a.Intentos.Count == 0).Select(a =>
+        var pendientes = ordenadas.Where(a => sesion.Fase != FaseDiagnostico.Lectura && a.Intentos.Count == 0)
+            .Select(a =>
         {
             var p = a.Pregunta;
             var nivel = DimensionDto.Nombre(p.Nivel);
@@ -55,6 +57,6 @@ public sealed record SesionDto(Guid Id, LecturaDto Lectura, PreguntaDto[] Pendie
             .Select(r => ResultadoDto.De(a.Pregunta.OrigenId, r)));
         var perfil = sesion.Tipo == TipoSesion.Diagnostico ? PerfilLectorDto.De(sesion) : null;
         return new(sesion.Id, LecturaDto.De(sesion.Lectura), pendientes.ToArray(), respuestas.ToArray(),
-            sesion.Tipo.ToString(), perfil);
+            sesion.Tipo.ToString(), perfil, sesion.Fase?.ToString());
     }
 }

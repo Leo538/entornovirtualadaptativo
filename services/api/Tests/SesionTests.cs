@@ -51,9 +51,30 @@ public class SesionTests
     }
 
     [Fact]
+    public void SoloLaConfirmacionHabilitaElDiagnosticoYNoCambiaAlReenviarla()
+    {
+        var sesion = Nueva(TipoSesion.Diagnostico);
+        Assert.Equal(FaseDiagnostico.Lectura, sesion.Fase);
+        Assert.Throws<ConflictoDeSesion>(() => sesion.PedirAyuda(4));
+        Assert.Throws<ConflictoDeSesion>(() => sesion.Responder(Guid.NewGuid(), 4, "A"));
+        Assert.All(sesion.Perfil, d => Assert.Equal(0, d.Respondidos));
+        sesion.FinalizarLectura();
+        var instante = sesion.LecturaFinalizadaEn;
+        Assert.NotNull(instante);
+        Assert.Equal(FaseDiagnostico.Actividades, sesion.Fase);
+        foreach (var id in new[] { 4, 5, 6, 7, 8, 9 })
+            sesion.Responder(Guid.NewGuid(), id, "A");
+        sesion.FinalizarLectura();
+        Assert.Equal(instante, sesion.LecturaFinalizadaEn);
+        Assert.Equal(FaseDiagnostico.Completado, sesion.Fase);
+        Assert.Throws<ConflictoDeSesion>(() => Nueva().FinalizarLectura());
+    }
+
+    [Fact]
     public void ElPerfilDistingueAyudasCorreccionesYReenviosSinInflarAciertos()
     {
         var sesion = Nueva(TipoSesion.Diagnostico);
+        sesion.FinalizarLectura();
         Assert.Equal([4, 5, 6, 7, 8, 9], sesion.Asignaciones.Select(a => a.Pregunta.OrigenId));
         Assert.All(sesion.Perfil, d => Assert.True(d.FaltaEvidencia));
         var literal = sesion.Perfil.Single(d => d.Nivel == Nivel.Literal);
@@ -89,6 +110,7 @@ public class SesionTests
         Assert.Throws<ConflictoDeSesion>(() => practica.Responder(Guid.NewGuid(), 1, "A", 2));
         Assert.Empty(practica.Perfil);
         var sesion = Nueva(TipoSesion.Diagnostico);
+        sesion.FinalizarLectura();
         sesion.Responder(Guid.NewGuid(), 4, "B");
         sesion.Responder(Guid.NewGuid(), 5, "B");
         Assert.Throws<ConflictoDeSesion>(() => sesion.Responder(Guid.NewGuid(), 4, "A", 2));

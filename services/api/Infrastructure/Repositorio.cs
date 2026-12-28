@@ -74,6 +74,13 @@ public sealed class Repositorio(ArchivoDb db) : IContenidos, ISesiones
         }
     }
 
+    public Task<Sesion?> FinalizarLectura(string estudiante, Guid id, CancellationToken ct) =>
+        Modificar(estudiante, id, sesion =>
+        {
+            sesion.FinalizarLectura();
+            return sesion;
+        }, ct);
+
     public Task<Respuesta?> Responder(string estudiante, Guid id, EnvioDto envio, CancellationToken ct) =>
         Modificar(estudiante, id, s => s.Responder(envio.EnvioId, envio.PreguntaId, envio.Codigo, envio.Intento), ct);
 

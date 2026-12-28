@@ -15,6 +15,11 @@ internal static class Endpoints
         api.MapGet("/diagnostico", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
             Encontrado(await servicio.Diagnostico(Estudiante(usuario), ct))).Produces<SesionDto>().Produces(404);
 
+        api.MapPut("/sesiones/{id:guid}/lectura-finalizada", (Guid id, ClaimsPrincipal usuario,
+            Recorrido servicio, CancellationToken ct) =>
+            Modificar(() => servicio.FinalizarLectura(Estudiante(usuario), id, ct)))
+            .Produces<SesionDto>().Produces(404).ProducesProblem(409);
+
         api.MapGet("/perfil-lector", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
             Encontrado(await servicio.PerfilLector(Estudiante(usuario), ct))).Produces<PerfilLectorDto>().Produces(404);
 

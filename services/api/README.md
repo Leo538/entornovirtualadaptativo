@@ -119,6 +119,7 @@ se obtiene del token y cada consulta de sesión incluye al propietario.
 | `GET /api/yo` | Consultar el identificador del estudiante autenticado |
 | `POST /api/diagnostico` | Crear o recuperar el diagnóstico inicial, incluso si terminó |
 | `GET /api/diagnostico` | Consultar el diagnóstico propio sin crearlo |
+| `PUT /api/sesiones/{id}/lectura-finalizada` | Confirmar la lectura del diagnóstico propio sin duplicar el avance |
 | `GET /api/perfil-lector` | Consultar el perfil propio, parcial o terminado, con 404 si aún no se inició |
 | `POST /api/sesiones/{id}/ayudas` | Pedir una pista para la pregunta actual mediante `preguntaId` |
 | `GET /api/lecturas/20` | Consultar la última revisión sin claves de respuesta |
@@ -132,6 +133,24 @@ la fila de la sesión. Un reintento idéntico devuelve el recibo guardado.
 Reutilizar el identificador con otros datos o repetir el mismo intento con
 otro identificador devuelve 409. Una opción ajena devuelve 400. Una sesión
 ajena se trata como inexistente (404).
+
+## Fases del diagnóstico
+
+Consultar el estado desde el vestíbulo con `GET /api/diagnostico` devuelve
+404 si todavía no hay sesión. Solo se crea al abrir el atril con
+`POST /api/diagnostico`. El campo `fase` se calcula en el dominio.
+
+- `Lectura` entrega el documento con la lista de preguntas pendientes vacía.
+  En esta fase, pedir pistas o enviar respuestas devuelve 409.
+- `Actividades` comienza al confirmar la lectura. Repetir la confirmación
+  conserva la primera fecha. La mesa recupera los ítems pendientes y sus
+  respuestas guardadas mediante la misma consulta del diagnóstico.
+- `Completado` conserva el perfil y permite acceder a la práctica del atril.
+
+La migración `FaseLectura` usa la fecha de la primera respuesta como referencia
+para los diagnósticos anteriores. Las sesiones vacías conservan la lectura
+pendiente. En la práctica, `fase` queda en `null` y los tres ítems siguen
+disponibles. La prueba de migración cubre estos estados en un esquema aislado.
 
 ## Evidencias del diagnóstico
 

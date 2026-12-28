@@ -231,6 +231,9 @@ namespace Archivo.Infrastructure.Migraciones
                     b.Property<DateTimeOffset>("IniciadaEn")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("LecturaFinalizadaEn")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("LecturaId")
                         .HasColumnType("uuid");
 
