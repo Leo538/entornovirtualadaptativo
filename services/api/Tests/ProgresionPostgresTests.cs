@@ -66,6 +66,7 @@ public partial class RecorridoPostgresTests
             await CompletarDiagnostico(alumno, dimension);
             var primera = await Recomendar(alumno);
             Assert.Equal("ApoyoInicial", primera.Regla);
+            Assert.Equal("lecturas", primera.Destino);
             var vistos = new HashSet<Item>();
             for (var i = 0; i < 5; i++)
             {
@@ -94,6 +95,9 @@ public partial class RecorridoPostgresTests
             using var retorno = await Entrar(fabrica, "alumno10", clave);
             var siguiente = await Recomendar(retorno);
             Assert.Equal(regla.ToString(), siguiente.Regla);
+            Assert.Equal(regla == Regla.Refuerzo ? "taller" : "lecturas", siguiente.Destino);
+            Assert.NotEmpty(siguiente.Ayuda);
+            Assert.Equal(siguiente, await Recomendar(alumno));
             Assert.Equal(dificultad, siguiente.Dificultad);
             var actividad = await Confirmar(retorno, siguiente.SesionId!.Value);
             var item = new Item(actividad.Lectura.Id, Assert.Single(actividad.Pendientes).Id);
