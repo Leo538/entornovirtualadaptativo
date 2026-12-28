@@ -4,6 +4,7 @@ extends Control
 
 signal cierre_solicitado
 signal actividades_solicitadas
+signal fin_lectura_solicitado
 
 const Marcas = preload("marcas_lectura.gd")
 const Hoja = preload("hoja_lectura.gd")
@@ -30,6 +31,7 @@ var _marcas := Marcas.new()
 var _herramienta := Marcas.Herramienta.NINGUNA
 var _paginas := PackedStringArray()
 var _indice := 0
+var _sesion_lectura := ""
 var _apertura: Tween
 var _espera: Tween
 
@@ -39,6 +41,7 @@ func _ready() -> void:
 	siguiente.pressed.connect(_pasar.bind(1))
 	cerrar.pressed.connect(cierre_solicitado.emit)
 	%Actividades.pressed.connect(actividades_solicitadas.emit)
+	%TerminarLectura.pressed.connect(fin_lectura_solicitado.emit)
 	%Abrir.pressed.connect(_abrir_cubierta)
 	estuche.herramienta_elegida.connect(_elegir)
 	texto.seleccion_confirmada.connect(_aplicar_marca)
@@ -47,8 +50,13 @@ func _ready() -> void:
 	_ajustar()
 
 
-func abrir(lectura: LecturaCatalogo) -> void:
+func abrir(lectura: LecturaCatalogo, sesion_lectura: String = "") -> void:
 	_detener_animaciones()
+	_sesion_lectura = sesion_lectura
+	%Actividades.hide()
+	%TerminarLectura.visible = not sesion_lectura.is_empty()
+	%TerminarLectura.text = "Terminé de leer"
+	%ErrorLectura.hide()
 	titulo.text = lectura.titulo
 	%TituloCubierta.text = lectura.titulo
 	tipologia.text = lectura.tipologia.to_upper()
@@ -58,8 +66,16 @@ func abrir(lectura: LecturaCatalogo) -> void:
 	estuche.indicar(_herramienta)
 	if _marcas.cargar(ruta_marcas, lectura.titulo) != OK:
 		estuche.avisar_error()
+	if not _sesion_lectura.is_empty():
+		_indice = clampi(_marcas.ultima_pagina(_sesion_lectura), 0, _paginas.size() - 1)
 	_mostrar_pagina()
 	_mostrar_cubierta()
+
+
+func confirmar_lectura(enviando: bool) -> void:
+	%TerminarLectura.disabled = enviando
+	%TerminarLectura.text = "Guardando…" if enviando else "Reintentar"
+	%ErrorLectura.visible = not enviando
 
 
 func habilitar_actividades(completada: bool) -> void:
@@ -69,6 +85,7 @@ func habilitar_actividades(completada: bool) -> void:
 
 func _ajustar() -> void:
 	var compacto := size.x < ANCHO_ESTUCHE_LATERAL
+	$Centro/Mesa/Cabecera/Sala.visible = size.x >= 500.0
 	%Puesto.vertical = compacto
 	%Puesto.add_theme_constant_override("separation", 10 if compacto else 23)
 	%Soporte.custom_minimum_size = Vector2(0, 66) if compacto else Vector2(212, 0)
@@ -78,6 +95,7 @@ func _ajustar() -> void:
 
 func _mostrar_cubierta() -> void:
 	%Actividades.disabled = true
+	%TerminarLectura.disabled = true
 	%Margenes.hide()
 	estuche.hide()
 	cubierta.scale = Vector2.ONE
@@ -108,6 +126,7 @@ func _abrir_cubierta() -> void:
 
 func _terminar_apertura() -> void:
 	%Actividades.disabled = false
+	%TerminarLectura.disabled = false
 	cubierta.hide()
 	estuche.modulate.a = 1.0
 	if siguiente.disabled:
@@ -134,6 +153,8 @@ func _pasar(direccion: int) -> void:
 	if destino < 0 or destino >= _paginas.size():
 		return
 	_indice = destino
+	if not _sesion_lectura.is_empty() and _marcas.guardar_pagina(_sesion_lectura, _indice) != OK:
+		estuche.avisar_error()
 	_mostrar_pagina()
 	if animar_paginas and not cubierta.visible:
 		pliegue.pasar(direccion)

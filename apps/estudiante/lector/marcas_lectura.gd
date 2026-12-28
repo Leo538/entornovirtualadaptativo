@@ -59,3 +59,14 @@ func actualizar(
 		resultado.append(Vector3i(desde, hasta, herramienta))
 	_archivo.set_value(_clave, str(pagina), {"texto": texto, "tramos": resultado})
 	return OK if _ruta.is_empty() else _archivo.save(_ruta)
+
+
+func ultima_pagina(sesion: String) -> int:
+	return int(_archivo.get_value(_clave, "pagina_" + sesion, 0))
+
+
+func guardar_pagina(sesion: String, pagina: int) -> Error:
+	if _ruta.is_empty():
+		return OK
+	_archivo.set_value(_clave, "pagina_" + sesion, pagina)
+	return _archivo.save(_ruta)
