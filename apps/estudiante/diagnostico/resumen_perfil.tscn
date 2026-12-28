@@ -15,7 +15,7 @@ theme_override_constants/separation = 12
 
 [node name="Estado" type="Label" parent="Contenido"]
 theme_type_variation = &"Dorado"
-text = "DIAGNÓSTICO INICIAL  ·  COMPLETADO"
+text = "PERFIL LECTOR"
 autowrap_mode = 3
 
 [node name="Titulo" type="Label" parent="Contenido"]

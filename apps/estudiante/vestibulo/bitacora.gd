@@ -12,12 +12,13 @@ func _ready() -> void:
 
 func presentar(ruta: RutaDiagnostico) -> void:
 	show()
+	%Cerrar.text = "Volver al vestíbulo"
 	var datos := ruta.asignacion
 	var sala: String = RutaDiagnostico.SALAS.get(ruta.destino, "Mi recorrido")
 	%Destino.text = "BITÁCORA   ·   " + sala.to_upper()
 	%Titulo.text = "Otavalo, una joya para visitar"
-	%Tarea.text = "Lee en el atril y responde seis preguntas en la mesa de análisis."
-	%Motivo.text = "El diagnóstico orientará tu primera práctica."
+	%Tarea.text = "Abre el libro en el atril. Después, resuelve la práctica en la mesa."
+	%Motivo.text = "Tu trabajo orientará las próximas lecturas."
 	%Ayuda.text = "Puedes consultar el texto y pedir pistas."
 	%Iniciar.visible = true
 	%Iniciar.text = ruta.accion()
@@ -25,7 +26,7 @@ func presentar(ruta: RutaDiagnostico) -> void:
 		RutaDiagnostico.Fase.CONSULTANDO, RutaDiagnostico.Fase.SIN_CONEXION:
 			_espera(ruta.fase == RutaDiagnostico.Fase.SIN_CONEXION)
 		RutaDiagnostico.Fase.ACTIVIDADES:
-			%Tarea.text = "Continúa las preguntas del diagnóstico en la mesa de análisis."
+			%Tarea.text = "Continúa la práctica en la mesa de análisis."
 		RutaDiagnostico.Fase.COMPLETADO:
 			if datos.is_empty() or datos.get("estado") == "Error":
 				_espera(not datos.is_empty())

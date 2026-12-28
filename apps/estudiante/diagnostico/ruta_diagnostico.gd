@@ -81,7 +81,7 @@ func guia_vestibulo() -> String:
 				return "Consulta la bitácora junto a la entrada"
 			return "%s  ·  %s" % [accion(), SALAS.get(destino, "Bitácora")]
 		Fase.NUEVA:
-			return "Iniciar lectura  ·  Ve a Lecturas, al oeste"
+			return "Iniciar lectura  ·  Primera práctica al oeste"
 		Fase.LECTURA:
 			return "Continuar lectura  ·  Lecturas, al oeste"
 		Fase.ACTIVIDADES:
@@ -97,7 +97,7 @@ func guia_sala() -> String:
 		Fase.COMPLETADO:
 			if destino == &"taller":
 				return "Refuerzo en el Taller · Vuelve al vestíbulo"
-			return "Práctica con el tutor · Lectura libre en el atril"
+			return "Abre el libro en el atril del centro"
 		Fase.ACTIVIDADES:
 			return "Ve a la mesa de análisis, a la derecha"
 		Fase.SIN_CONEXION:

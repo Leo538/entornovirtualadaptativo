@@ -1,7 +1,6 @@
 extends Node
 
 const SELECCION := preload("res://ingreso/seleccion_personaje.tscn")
-const ENCUESTA := preload("res://ingreso/encuesta.tscn")
 const DIAGNOSTICO := preload("res://diagnostico/diagnostico_inicial.tscn")
 const VESTIBULO := preload("res://vestibulo/vestibulo.tscn")
 const SALAS := {
@@ -43,10 +42,6 @@ func _continuar() -> void:
 		var selector := SELECCION.instantiate() as SeleccionPersonaje
 		selector.personaje_elegido.connect(_elegir_personaje)
 		_mostrar(selector)
-	elif perfil.caso == null:
-		var encuesta := ENCUESTA.instantiate() as Encuesta
-		encuesta.respondida.connect(_responder)
-		_mostrar(encuesta)
 	else:
 		_entrar_en_biblioteca()
 
@@ -107,7 +102,10 @@ func _abrir_sala(destino: StringName, puerta: StringName = &"") -> void:
 		push_warning("Sala pendiente: %s" % destino)
 		return
 	var sala := escena.instantiate() as Biblioteca
-	sala.configurar(perfil.personaje, perfil.caso)
+	var caso := perfil.caso
+	if caso == null and not servicio is ClienteLecturas:
+		caso = CatalogoCasos.obtener("reservas", "Sin apoyo")
+	sala.configurar(perfil.personaje, caso)
 	var asignada := ruta != null and ruta.destino == destino
 	if servicio is ClienteLecturas and (destino == &"lecturas" or asignada):
 		sala.conectar_lecturas(servicio as ClienteLecturas, perfil.estudiante_id, ruta)
@@ -121,11 +119,6 @@ func _abrir_sala(destino: StringName, puerta: StringName = &"") -> void:
 
 func _elegir_personaje(personaje: String) -> void:
 	perfil.personaje = personaje
-	_guardar_y_continuar()
-
-
-func _responder(tema: String, tipo: String, apoyo: String) -> void:
-	perfil.asignar_preferencias(tema, tipo, apoyo)
 	_guardar_y_continuar()
 
 

@@ -58,8 +58,8 @@ func _probar() -> void:
 			_comprobar(ejercicio.evidencia in lectura.fragmentos, "Falta evidencia en " + id)
 			_comprobar(ejercicio.evaluar("") != ejercicio.evaluar(ejercicio.evidencia),
 					"La devolución debe distinguir la evidencia del caso " + id)
-	await _probar_perfil("Hombre", 0, "Dos reservas para un turno")
-	await _probar_perfil("Mujer", 1, "¿Cuándo está lista una entrega?")
+	await _probar_perfil("Hombre")
+	await _probar_perfil("Mujer")
 	print("Recorrido del estudiante. Fallos: ", errores)
 	quit(1 if errores else 0)
 
@@ -82,7 +82,7 @@ func _entrar(login: Login) -> void:
 	await process_frame
 
 
-func _probar_perfil(avatar: String, opcion: int, titulo: String) -> void:
+func _probar_perfil(avatar: String) -> void:
 	acceso.id_prueba = "prueba-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var login := await _iniciar()
 	login.get_node("%Entrar").pressed.emit()
@@ -96,20 +96,12 @@ func _probar_perfil(avatar: String, opcion: int, titulo: String) -> void:
 	_comprobar(flujo.pantalla is SeleccionPersonaje, "Falta elegir personaje.")
 	flujo.pantalla.get_node("%" + avatar).button_pressed = true
 	flujo.pantalla.get_node("%Continuar").pressed.emit()
-	_comprobar(flujo.pantalla is Encuesta, "Falta responder la encuesta.")
-	await _entrar(await _iniciar())
-	_comprobar(flujo.pantalla is Encuesta, "No se retomó la encuesta.")
-	flujo.pantalla.get_node("%Continuar").pressed.emit()
-	_comprobar(flujo.pantalla is Encuesta, "Se aceptó una encuesta incompleta.")
-	for fila: String in ["Tema", "Tipo", "Apoyo"]:
-		flujo.pantalla.get_node("%" + fila).get_child(opcion).button_pressed = true
-	flujo.pantalla.get_node("%Continuar").pressed.emit()
-	_comprobar(flujo.pantalla is Vestibulo, "La encuesta debe abrir el vestíbulo.")
+	_comprobar(flujo.pantalla is Vestibulo, "El avatar debe llevar directamente al vestíbulo.")
 	await _entrar(await _iniciar())
 	_comprobar(flujo.pantalla is Vestibulo, "El perfil completo debe ir al vestíbulo.")
 	var ruta := "user://perfil_%s.cfg" % acceso.id_prueba
 	var datos := FileAccess.get_file_as_string(ruta)
-	await _probar_vestibulo(flujo.pantalla, avatar, titulo)
+	await _probar_vestibulo(flujo.pantalla, avatar, "Dos reservas para un turno")
 	await _probar_depuracion()
 	_comprobar(datos == FileAccess.get_file_as_string(ruta), "Las pruebas modificaron el perfil.")
 	_comprobar(not datos.contains(AccesoDesarrollo.CLAVE), "La contraseña no debe persistir.")

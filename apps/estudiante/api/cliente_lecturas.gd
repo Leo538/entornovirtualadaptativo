@@ -57,7 +57,7 @@ func recuperar_diagnostico() -> Resultado:
 
 
 func abrir_lectura_inicial() -> Resultado:
-	return await _solicitar("/diagnostico", HTTPClient.METHOD_POST)
+	return await _solicitar("/primera-practica", HTTPClient.METHOD_POST)
 
 
 func finalizar_lectura(sesion: String) -> Resultado:

@@ -44,7 +44,7 @@ theme_override_constants/separation = 14
 
 [node name="Titulo" type="Label" parent="Desplazamiento/Centro/Estado/Contenido"]
 theme_type_variation = &"Encabezado"
-text = "Diagnóstico inicial"
+text = "Mi práctica"
 
 [node name="Mensaje" type="Label" parent="Desplazamiento/Centro/Estado/Contenido"]
 unique_name_in_owner = true
