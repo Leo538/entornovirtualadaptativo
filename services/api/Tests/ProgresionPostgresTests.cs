@@ -15,6 +15,42 @@ namespace Archivo.Tests;
 public partial class RecorridoPostgresTests
 {
     [ConPostgres]
+    public Task LasTresHabilidadesTienenEntradasRefuerzosYAvancesReales() =>
+        EnEsquemaTemporal(async (fabrica, db, _) =>
+        {
+            await ImportarPiloto(fabrica, db);
+            var lecturas = await db.Lecturas.Include(l => l.Preguntas).AsNoTracking().ToListAsync();
+            var banco = CatalogoPracticas.Piloto.Disponibles(lecturas).ToArray();
+            Assert.Equal(34, banco.Length);
+            Assert.Distinct(banco.Select(a => a.Item));
+            var motor = new MotorRecomendacion(new());
+            foreach (var dimension in Enum.GetValues<Nivel>())
+            {
+                var inicio = motor.Inicial([new(dimension, 2, 0, false)], banco);
+                Assert.Equal(dimension, inicio.Objetivo.Dimension);
+                Assert.Equal(20, inicio.Actividad!.Item.Lectura);
+                var historial = new List<IntentoPractica>();
+                var plan = inicio;
+                for (int i = 0; i < 5; i++)
+                {
+                    historial.Add(new(plan.Actividad!.Item, inicio.Objetivo, Guid.NewGuid(),
+                        DateTimeOffset.UnixEpoch.AddMinutes(i), 1, false, true));
+                    plan = motor.Siguiente(inicio.Objetivo, historial, banco);
+                }
+                Assert.Equal(2, plan.Actividad!.Objetivo.Dificultad);
+                Assert.Contains(inicio.Objetivo, plan.Actividad.Prerrequisitos);
+                historial[0] = historial[0] with { Correcta = false };
+                historial[1] = historial[1] with { Correcta = false };
+                var mantener = motor.Siguiente(inicio.Objetivo, historial, banco);
+                Assert.Equal(inicio.Objetivo, mantener.Actividad!.Objetivo);
+                Assert.Equal(UsoActividad.Practica, mantener.Actividad.Uso);
+                historial[2] = historial[2] with { Correcta = false };
+                var refuerzo = motor.Siguiente(inicio.Objetivo, historial, banco);
+                Assert.Equal(UsoActividad.Refuerzo, refuerzo.Actividad!.Uso);
+            }
+        });
+
+    [ConPostgres]
     public Task RefuerzaTrasDosAciertos() => ProbarRuta(Nivel.Literal, 2, Regla.Refuerzo, UsoActividad.Refuerzo, 1);
 
     [ConPostgres]
