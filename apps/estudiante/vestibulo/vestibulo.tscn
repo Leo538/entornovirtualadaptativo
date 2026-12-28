@@ -61,7 +61,8 @@ limit_bottom = 1408
 [node name="IndicadorAcceso" parent="." instance=ExtResource("5_indicador")]
 
 [node name="PuntoBitacora" parent="." instance=ExtResource("7_punto")]
-position = Vector2(1420, 1230)
-scale = Vector2(3.2, 3.2)
+position = Vector2(1394, 1210)
+scale = Vector2(2.25, 2.25)
+tono = "Dorado"
 
 [node name="Bitacora" parent="." instance=ExtResource("8_ficha")]
