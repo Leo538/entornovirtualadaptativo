@@ -4,3 +4,15 @@
 datos
 .git
 .vs
+**/TestResults
+**/artifacts
+**/publish
+**/coverage
+**/appsettings.Local.json
+**/*.user
+**/*.log
+**/*.tmp
+**/*.bak
+**/*.dump
+**/*.sql.gz
+.idea

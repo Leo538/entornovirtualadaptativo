@@ -12,3 +12,15 @@ export_credentials.cfg
 # Archivos del sistema
 .DS_Store
 Thumbs.db
+
+# Exportaciones locales del estudiante
+/apps/estudiante/build/
+/apps/estudiante/export/
+/apps/estudiante/exports/
+*.pck
+
+# Salidas de herramientas y copias de trabajo
+*.log
+*.tmp
+*.bak
+.idea/

@@ -4,3 +4,9 @@ TestResults/
 *.user
 .vs/
 datos/*.json
+artifacts/
+publish/
+coverage/
+**/appsettings.Local.json
+*.dump
+*.sql.gz
