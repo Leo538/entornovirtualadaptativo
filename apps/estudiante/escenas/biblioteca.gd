@@ -115,13 +115,24 @@ func iniciar_asignacion() -> void:
 	_actualizar_aviso()
 
 
+func _destino_sala() -> StringName:
+	return &"casos_integrados" if modalidad == EjercicioEvidencia.Modalidad.CASOS_INTEGRADOS else &"taller"
+
+
 func _actualizar_aviso() -> void:
 	$Salida/Cartel.visible = not cerca_de_salida and punto_cercano == null
 	if cerca_de_salida:
 		hud.mostrar_aviso("E · Volver al vestíbulo")
 	elif _cliente != null and atril == null:
-		if _ruta.destino != &"taller":
+		if _ruta.destino != _destino_sala():
 			hud.mostrar_aviso("Vuelve a la bitácora para ver tu próxima tarea")
+		elif _destino_sala() == &"casos_integrados":
+			if punto_cercano == estacion_actividad:
+				hud.mostrar_aviso("E · Comparar fuentes")
+			elif punto_cercano != null:
+				hud.mostrar_aviso("E · Consultar fuentes A y B")
+			else:
+				hud.mostrar_aviso("Lee las dos fuentes · Compara en la mesa central")
 		elif punto_cercano == estacion_actividad:
 			var pendiente: bool = _ruta.asignacion.get("fase") == "Actividades" or not hud.recorrido.actividad_en_mesa.is_empty()
 			hud.mostrar_aviso("E · Continuar actividad" if pendiente else "E · Abrir refuerzo")
@@ -169,7 +180,13 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elif punto_cercano != null:
 			get_viewport().set_input_as_handled()
 			if not expediente_abierto and _cliente != null and atril == null:
-				if _ruta.destino != &"taller":
+				if _ruta.destino != _destino_sala():
+					return
+				if _destino_sala() == &"casos_integrados" and punto_cercano != estacion_actividad:
+					expediente_abierto = true
+					jugador.set_physics_process(false)
+					hud.abrir_asignacion(_ruta.asignacion.sesionId, true)
+					_actualizar_aviso()
 					return
 				if punto_cercano == estacion_actividad:
 					iniciar_asignacion()

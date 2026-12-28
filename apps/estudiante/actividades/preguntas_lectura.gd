@@ -15,6 +15,7 @@ signal resultado_mostrado(control: Control)
 @onready var resultado: VBoxContainer = $Cuerpo/Actividad/Retroalimentacion
 @onready var desplazamiento: ScrollContainer = $Cuerpo/Documento/Papel/Scroll
 
+var _conclusion := false
 var _parrafos: Array
 var _evidencias := VBoxContainer.new()
 var _pista := Button.new()
@@ -109,17 +110,19 @@ func _preparar_evidencia(pregunta: Dictionary) -> void:
 	for nodo in _evidencias.get_children():
 		_evidencias.remove_child(nodo)
 		nodo.queue_free()
+	_conclusion = pregunta.get("tarea") == "Conclusion"
 	var fragmentos: Array = pregunta.get("fragmentos", [])
 	_evidencias.visible = not fragmentos.is_empty()
 	if _evidencias.visible:
 		var titulo := Label.new()
-		titulo.text = "Marca la evidencia que respalda tu respuesta"
+		titulo.text = "Marca un pasaje de A y uno de B" if _conclusion else "Marca la evidencia que respalda tu respuesta"
 		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_evidencias.add_child(titulo)
 	for numero in fragmentos:
 		var opcion := Button.new()
 		opcion.name = str(int(numero))
-		opcion.text = "%d · %s" % [int(numero), _parrafos[int(numero) - 1]]
+		var pasaje := str(_parrafos[int(numero) - 1])
+		opcion.text = "%d · %s" % [int(numero), pasaje if pasaje.length() <= 175 else pasaje.left(172) + "…"]
 		opcion.toggle_mode = true
 		opcion.theme_type_variation = &"Fragmento"
 		opcion.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -148,7 +151,11 @@ func mostrar_pista(texto: String) -> void:
 
 
 func _seleccionar(_boton: BaseButton) -> void:
-	confirmar.disabled = _grupo.get_pressed_button() == null or (_evidencias.visible and seleccion().is_empty())
+	var ids := seleccion()
+	var incompleta := _evidencias.visible and ids.is_empty()
+	if _conclusion:
+		incompleta = ids.size() != 2 or ids[0] > 2 or ids[1] < 3
+	confirmar.disabled = _grupo.get_pressed_button() == null or incompleta
 
 
 func _confirmar() -> void:

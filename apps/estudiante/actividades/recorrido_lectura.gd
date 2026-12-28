@@ -15,6 +15,7 @@ var _actividad: ActividadEvidencia
 var _preguntas: PreguntasLectura
 var _sesion: String
 var _recomendada := ""
+var _solo_consulta := false
 var lectura_en_atril := ""
 var actividad_en_mesa := ""
 var _pendientes: Array
@@ -52,7 +53,8 @@ func cancelar() -> void:
 	_generacion += 1
 
 
-func iniciar(sesion_recomendada: String = "") -> void:
+func iniciar(sesion_recomendada: String = "", consulta: bool = false) -> void:
+	_solo_consulta = consulta
 	_recomendada = sesion_recomendada
 	_reintentar()
 
@@ -108,9 +110,9 @@ func _abrir_recomendacion(datos: Dictionary) -> void:
 	lectura_en_atril = _sesion if pendiente else ""
 	actividad_en_mesa = _sesion if datos.fase == "Actividades" else ""
 	cambio_de_practica.emit()
-	if pendiente:
+	if pendiente or _solo_consulta:
 		vista_solicitada.emit(_libro)
-		_libro.abrir(LecturaCatalogo.desde_api(datos.lectura), _sesion)
+		_libro.abrir(LecturaCatalogo.desde_api(datos.lectura), _sesion if pendiente else "")
 	else:
 		_preparar_practica(datos)
 		_abrir_actividad()

@@ -38,7 +38,10 @@ func _ajustar_lectura() -> void:
 func mostrar_caso(asignado: CatalogoCasos.Caso, tipo: EjercicioEvidencia.Modalidad) -> void:
 	caso = asignado
 	modalidad = tipo
-	if tipo == EjercicioEvidencia.Modalidad.TALLER:
+	if tipo == EjercicioEvidencia.Modalidad.CASOS_INTEGRADOS:
+		libro.indicar_sala("Casos integrados")
+		recorrido.get_node("Contenido/Sala").text = "CASOS INTEGRADOS"
+	elif tipo == EjercicioEvidencia.Modalidad.TALLER:
 		libro.indicar_sala("Taller de lectura")
 		recorrido.get_node("Contenido/Sala").text = "TALLER DE LECTURA"
 	actividad.preparar(caso, modalidad)
@@ -72,9 +75,9 @@ func _ubicar_aviso() -> void:
 	%Aviso.size_flags_horizontal = Control.SIZE_SHRINK_END if ancho >= 780 else Control.SIZE_SHRINK_CENTER
 
 
-func abrir_asignacion(sesion: String) -> void:
+func abrir_asignacion(sesion: String, consulta: bool = false) -> void:
 	%Expediente.show()
-	recorrido.iniciar(sesion)
+	recorrido.iniciar(sesion, consulta)
 
 
 func abrir_documento(lectura: LecturaCatalogo) -> void:
