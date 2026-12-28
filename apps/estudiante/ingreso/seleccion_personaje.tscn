@@ -37,7 +37,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 offset_left = 16.0
-offset_top = 70.0
+offset_top = 16.0
 offset_right = -16.0
 offset_bottom = -16.0
 follow_focus = true
@@ -74,7 +74,7 @@ text = "Elige tu personaje"
 [node name="Resumen" parent="Desplazamiento/Centro/Panel/Contenido" type="Label"]
 theme_type_variation = &"Ayuda"
 autowrap_mode = 3
-text = "Así te verás en el Archivo de Ingeniería."
+text = "Así te verás en la biblioteca."
 
 [node name="EspacioTarjetas" parent="Desplazamiento/Centro/Panel/Contenido" type="Control"]
 custom_minimum_size = Vector2(0, 23)
