@@ -182,6 +182,9 @@ namespace Archivo.Infrastructure.Migraciones
                     b.Property<int>("Orden")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Tarea")
+                        .HasColumnType("integer");
+
                     b.HasKey("SesionId", "PreguntaId");
 
                     b.HasIndex("PreguntaId");
@@ -246,6 +249,9 @@ namespace Archivo.Infrastructure.Migraciones
 
                     b.Property<Guid>("EnvioId")
                         .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<int[]>("Fragmentos")
+                        .HasColumnType("integer[]");
 
                     b.Property<string>("Justificacion")
                         .IsRequired()

@@ -47,15 +47,23 @@ public sealed class Sesion
 
     public static Sesion Recomendar(string estudiante, Lectura lectura, int preguntaId)
     {
-        var pregunta = lectura.Preguntas.Single(p => p.OrigenId == preguntaId);
+        var guiada = lectura.OrigenId == 14 && preguntaId == 2;
+        int[] ids = guiada ? [2, 1] : [preguntaId];
         return new Sesion
         {
             Tipo = TipoSesion.Recomendada,
             EstudianteId = estudiante,
             Lectura = lectura,
             LecturaId = lectura.Id,
-            Asignaciones = [new Asignacion { Pregunta = pregunta, PreguntaId = pregunta.Id, Orden = 1 }]
+            Asignaciones = ids.Select((id, i) => CrearTarea(lectura, id, i + 1,
+                guiada ? (i == 0 ? Tarea.Guiada : Tarea.Transferencia) : Tarea.Normal)).ToList()
         };
+    }
+
+    private static Asignacion CrearTarea(Lectura lectura, int id, int orden, Tarea tarea)
+    {
+        var pregunta = lectura.Preguntas.Single(p => p.OrigenId == id);
+        return new() { Pregunta = pregunta, PreguntaId = pregunta.Id, Orden = orden, Tarea = tarea };
     }
 
     public void FinalizarLectura()
@@ -75,16 +83,17 @@ public sealed class Sesion
     {
         VerificarLectura();
         var actual = Pendiente();
-        if (Tipo == TipoSesion.Practica || actual == null || actual.Pregunta.OrigenId != preguntaId)
+        if (Tipo == TipoSesion.Practica || actual == null || actual.Tarea == Tarea.Transferencia || actual.Pregunta.OrigenId != preguntaId)
             throw new ConflictoDeSesion("Solo puedes pedir ayuda para la pregunta actual.");
 
         actual.AyudaSolicitadaEn ??= DateTimeOffset.UtcNow;
         return actual;
     }
 
-    public Respuesta Responder(Guid envioId, int preguntaId, string codigo, int intento = 1)
+    public Respuesta Responder(Guid envioId, int preguntaId, string codigo, int intento = 1, int[]? fragmentos = null)
     {
         VerificarLectura();
+        var seleccion = (fragmentos ?? []).Distinct().Order().ToArray();
         if (envioId == Guid.Empty || preguntaId <= 0 || string.IsNullOrWhiteSpace(codigo) || intento is < 1 or > 2)
             throw new RespuestaInvalida("Revisa el identificador del envío, la pregunta, la opción y el intento.");
 
@@ -92,7 +101,7 @@ public sealed class Sesion
         var anterior = Asignaciones.SelectMany(a => a.Intentos).SingleOrDefault(r => r.EnvioId == envioId);
         if (anterior != null)
         {
-            if (anterior.Codigo != codigo || anterior.Intento != intento ||
+            if (!(anterior.Fragmentos ?? []).SequenceEqual(seleccion) || anterior.Codigo != codigo || anterior.Intento != intento ||
                 !Asignaciones.Any(a => a.PreguntaId == anterior.PreguntaId && a.Pregunta.OrigenId == preguntaId))
                 throw new ConflictoDeSesion("Ese envío ya se utilizó con otros datos.");
             return anterior;
@@ -104,6 +113,7 @@ public sealed class Sesion
         if (!actual.Pregunta.Opciones.Any(o => o.Codigo == codigo))
             throw new RespuestaInvalida("La opción no pertenece a esta pregunta.");
 
+        var evidencia = EvidenciaTextual.Evaluar(actual.Tarea, seleccion);
         var respuesta = new Respuesta
         {
             SesionId = Id,
@@ -112,10 +122,11 @@ public sealed class Sesion
             Intento = intento,
             UsoAyuda = actual.AyudaSolicitadaEn.HasValue,
             Codigo = codigo,
-            Correcta = codigo == actual.Pregunta.Clave,
+            Fragmentos = seleccion,
+            Correcta = codigo == actual.Pregunta.Clave && evidencia.Valida,
             Justificacion = Tipo == TipoSesion.Diagnostico && intento == 1 && codigo != actual.Pregunta.Clave
                 ? "Puedes volver a intentarlo o continuar. Tu primera respuesta ya está guardada."
-                : actual.Pregunta.Justificacion
+                : evidencia.Comentario + actual.Pregunta.Justificacion
         };
         actual.Intentos.Add(respuesta);
         if (Tipo == TipoSesion.Diagnostico)
@@ -143,6 +154,7 @@ public sealed class Asignacion
     public Guid SesionId { get; init; }
     public Guid PreguntaId { get; init; }
     public required Pregunta Pregunta { get; init; }
+    public Tarea Tarea { get; init; }
     public required int Orden { get; init; }
     public DateTimeOffset? AyudaSolicitadaEn { get; internal set; }
     public List<Respuesta> Intentos { get; init; } = [];
@@ -154,6 +166,7 @@ public sealed class Respuesta
     public Guid PreguntaId { get; init; }
     public required Guid EnvioId { get; init; }
     public required int Intento { get; init; }
+    public int[]? Fragmentos { get; init; }
     public bool UsoAyuda { get; init; }
     public required string Codigo { get; init; }
     public required bool Correcta { get; init; }

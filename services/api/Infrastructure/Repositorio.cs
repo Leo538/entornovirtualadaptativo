@@ -82,7 +82,7 @@ public sealed class Repositorio(ArchivoDb db, Recomendaciones recomendaciones) :
         }, ct);
 
     public Task<Respuesta?> Responder(string estudiante, Guid id, EnvioDto envio, CancellationToken ct) =>
-        Modificar(estudiante, id, s => s.Responder(envio.EnvioId, envio.PreguntaId, envio.Codigo, envio.Intento), ct);
+        Modificar(estudiante, id, s => s.Responder(envio.EnvioId, envio.PreguntaId, envio.Codigo, envio.Intento, envio.Fragmentos), ct);
 
     public Task<Asignacion?> PedirAyuda(string estudiante, Guid id, int preguntaId, CancellationToken ct) =>
         Modificar(estudiante, id, s => s.PedirAyuda(preguntaId), ct);

@@ -23,7 +23,8 @@ public sealed record SolicitudAyuda(int PreguntaId);
 
 public sealed record AyudaDto(int PreguntaId, string Texto)
 {
-    public static AyudaDto De(Asignacion a) => new(a.Pregunta.OrigenId, a.Pregunta.Nivel switch
+    public static AyudaDto De(Asignacion a) => new(a.Pregunta.OrigenId,
+        a.Tarea == Tarea.Guiada ? EvidenciaTextual.Pista : a.Pregunta.Nivel switch
     {
         Nivel.Literal => "Busca en el texto el nombre del lugar y comprueba los datos que aparecen junto a él.",
         Nivel.Inferencial => "Relaciona dos pistas del texto. ¿Qué conclusión se sostiene con ambas?",

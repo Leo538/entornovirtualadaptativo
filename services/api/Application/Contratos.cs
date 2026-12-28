@@ -29,8 +29,8 @@ public sealed record LecturaDto(int Id, string Version, string Titulo, string Ti
 
 public sealed record OpcionDto(string Codigo, string Texto);
 public sealed record PreguntaDto(int Id, int Orden, string Nivel, string Consigna, OpcionDto[] Opciones,
-    string? Ayuda);
-public sealed record EnvioDto(Guid EnvioId, int PreguntaId, string Codigo, int Intento = 1);
+    string? Ayuda, string Tarea, int[] Fragmentos);
+public sealed record EnvioDto(Guid EnvioId, int PreguntaId, string Codigo, int Intento = 1, int[]? Fragmentos = null);
 public sealed record ResultadoDto(Guid EnvioId, int PreguntaId, string Codigo, bool Correcta, string Justificacion,
     int Intento, bool UsoAyuda)
 {
@@ -51,7 +51,8 @@ public sealed record SesionDto(Guid Id, LecturaDto Lectura, PreguntaDto[] Pendie
             var nivel = DimensionDto.Nombre(p.Nivel);
             return new PreguntaDto(p.OrigenId, a.Orden, nivel, p.Consigna,
                 p.Opciones.OrderBy(o => o.Codigo).Select(o => new OpcionDto(o.Codigo, o.Texto)).ToArray(),
-                a.AyudaSolicitadaEn.HasValue ? AyudaDto.De(a).Texto : null);
+                a.AyudaSolicitadaEn.HasValue ? AyudaDto.De(a).Texto : null,
+                a.Tarea.ToString(), EvidenciaTextual.Opciones(a.Tarea));
         });
         var respuestas = ordenadas.SelectMany(a => a.Intentos.OrderBy(r => r.Intento)
             .Select(r => ResultadoDto.De(a.Pregunta.OrigenId, r)));

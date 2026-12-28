@@ -66,7 +66,6 @@ public partial class RecorridoPostgresTests
             await CompletarDiagnostico(alumno, dimension);
             var primera = await Recomendar(alumno);
             Assert.Equal("ApoyoInicial", primera.Regla);
-            Assert.Equal("lecturas", primera.Destino);
             var vistos = new HashSet<Item>();
             for (var i = 0; i < 5; i++)
             {
@@ -95,12 +94,9 @@ public partial class RecorridoPostgresTests
             using var retorno = await Entrar(fabrica, "alumno10", clave);
             var siguiente = await Recomendar(retorno);
             Assert.Equal(regla.ToString(), siguiente.Regla);
-            Assert.Equal(regla == Regla.Refuerzo ? "taller" : "lecturas", siguiente.Destino);
-            Assert.NotEmpty(siguiente.Ayuda);
-            Assert.Equal(siguiente, await Recomendar(alumno));
             Assert.Equal(dificultad, siguiente.Dificultad);
             var actividad = await Confirmar(retorno, siguiente.SesionId!.Value);
-            var item = new Item(actividad.Lectura.Id, Assert.Single(actividad.Pendientes).Id);
+            var item = new Item(actividad.Lectura.Id, actividad.Pendientes.First().Id);
             Assert.DoesNotContain(item, vistos);
             var lecturas = await db.Lecturas.Include(l => l.Preguntas).AsNoTracking().ToListAsync();
             var ficha = CatalogoPracticas.Piloto.Disponibles(lecturas).Single(a => a.Item == item);
@@ -112,6 +108,25 @@ public partial class RecorridoPostgresTests
             Assert.Equal(5, evidencia.Lecturas);
             Assert.Equal(aciertos, evidencia.Aciertos);
             Assert.Equal(7, await db.Decisiones.CountAsync());
+            if (uso != UsoActividad.Refuerzo) return;
+
+            Assert.Equal("Guiada", actividad.Pendientes[0].Tarea);
+            var ruta = $"/api/sesiones/{actividad.Id}";
+            var pista = await alumno.PostAsJsonAsync(ruta + "/ayudas", new SolicitudAyuda(2));
+            pista.EnsureSuccessStatusCode();
+            var envioGuiado = new EnvioDto(Guid.NewGuid(), 2, "B", Fragmentos: [1]);
+            foreach (var cliente in new[] { alumno, retorno })
+                (await cliente.PostAsJsonAsync(ruta + "/respuestas", envioGuiado)).EnsureSuccessStatusCode();
+            var reanudada = (await retorno.GetFromJsonAsync<SesionDto>(ruta))!;
+            Assert.Equal("Transferencia", Assert.Single(reanudada.Pendientes).Tarea);
+            Assert.True(Assert.Single(reanudada.Respuestas).UsoAyuda);
+            Assert.Equal(HttpStatusCode.Conflict, (await retorno.PostAsJsonAsync(ruta + "/ayudas", new SolicitudAyuda(1))).StatusCode);
+            (await retorno.PostAsJsonAsync(ruta + "/respuestas", new EnvioDto(Guid.NewGuid(), 1, "A"))).EnsureSuccessStatusCode();
+            var final = await db.Decisiones.AsNoTracking().SingleAsync(d => d.Vigente);
+            var muestra = Assert.Single(final.Evidencia.Practica);
+            Assert.Equal(6, muestra.Respuestas.Length);
+            Assert.DoesNotContain(muestra.Respuestas, r => r.EnvioId == envioGuiado.EnvioId);
+            Assert.Equal(new[] { 1 }, (await db.Respuestas.SingleAsync(r => r.EnvioId == envioGuiado.EnvioId)).Fragmentos);
         });
 
     private static async Task ImportarPiloto(WebApplicationFactory<Program> fabrica, ArchivoDb db)

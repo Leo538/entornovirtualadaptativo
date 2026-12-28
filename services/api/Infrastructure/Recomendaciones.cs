@@ -74,7 +74,7 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
             where s.EstudianteId == estudiante && s.Tipo != TipoSesion.Diagnostico
             from a in s.Asignaciones
             from r in a.Intentos
-            where r.Intento == 1
+            where r.Intento == 1 && a.Tarea != Tarea.Guiada
             join d in db.Decisiones on s.Id equals d.SesionId into decisiones
             from d in decisiones.DefaultIfEmpty()
             select new
