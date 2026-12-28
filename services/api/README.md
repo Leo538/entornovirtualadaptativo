@@ -55,27 +55,29 @@ La variable de entorno tiene prioridad.
 1. Pulsa F5. Usa `alumno10` o `alumno11`, también válidos con el sufijo
    `@test.com`. Sus claves son `ALUMNO10_PASSWORD` y `ALUMNO11_PASSWORD`
    de `.env`. El acceso de desarrollo se ofrece únicamente en Development.
-2. Si falta el perfil local, elige personaje y responde la encuesta.
-   En el diagnóstico confirma una respuesta y pide una pista en la
-   pregunta siguiente. Pulsa F8 y vuelve a entrar con la misma cuenta.
-   Comprueba que la pregunta pendiente conserva su pista.
-3. Tras un error, pulsa **Volver a intentar** para corregir tu elección.
-   Completa los seis ítems, revisa los resultados y vuelve a iniciar sesión.
-   Comprueba que se recupera el resumen. Repite con la otra cuenta, elige
-   opciones distintas y contrasta los resultados.
-4. Pulsa **Continuar a la biblioteca**. Con WASD o las flechas, camina
-   hacia el patio y ve al oeste. Pulsa E en Lecturas y luego en el atril.
-5. Abre el libro y pulsa **Actividades**. Selecciona una opción. Puedes
-   volver al libro sin perder la selección ni la página. Confirma y
-   revisa la justificación. Cierra el juego con F8.
-6. Repite el recorrido con la misma cuenta. Debe aparecer la pregunta
-   inferencial al entrar en **Actividades**. La otra cuenta conserva su
-   propio avance. Al completar la pregunta crítica se habilita el resumen.
-7. Para probar un corte antes de confirmar, ejecuta `docker compose stop api`.
-   Confirma una opción, espera el aviso, usa `docker compose start api`
-   y pulsa **Reenviar respuesta**. El cliente conserva la opción y el
-   identificador del envío. Si recreas el contenedor, vuelve a iniciar
-   sesión para obtener un token nuevo.
+2. Elige personaje y completa la encuesta si están pendientes. Debes
+   llegar al vestíbulo. Con WASD o las flechas, ve al oeste del patio y
+   pulsa E en la puerta de Lecturas.
+3. Con una cuenta nueva, prueba primero la mesa de la derecha. Las preguntas
+   siguen bloqueadas. Pulsa E frente al atril del centro, cambia de página
+   y cierra el juego con F8. Vuelve a ingresar y abre el libro para recuperar
+   la página en el mismo dispositivo.
+4. Pulsa **Terminé de leer**. Al volver a la sala, camina hasta la mesa de
+   análisis. Puedes reiniciar antes de llegar. El vestíbulo debe indicar
+   **Continuar actividades** y permitirte ir directamente a la mesa.
+5. Pulsa E en la mesa. Confirma dos respuestas, pide una pista en la
+   tercera pregunta y reinicia. Regresa a la mesa y verifica que se
+   mantienen la pregunta y la pista. Los errores admiten una corrección.
+6. Termina las seis preguntas, revisa el resumen y vuelve a la biblioteca.
+   Reinicia y comprueba que puedes seguir caminando. Consulta el resultado
+   desde **Ver mi perfil lector** en el tutor.
+7. Vuelve al atril y abre **Actividades**. Confirma la primera respuesta,
+   reinicia y comprueba que la práctica continúa en la segunda pregunta.
+   El perfil del diagnóstico debe conservar los mismos resultados.
+8. Para simular una interrupción, ejecuta `docker compose stop api` antes
+   de confirmar la lectura o una respuesta. Espera el aviso, ejecuta
+   `docker compose start api` y vuelve a intentarlo. Si recreas el
+   contenedor, vuelve a iniciar sesión para obtener un token nuevo.
 
 ## Importación y reglas
 

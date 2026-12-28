@@ -7,8 +7,23 @@ const ESCENA := preload("res://diagnostico/diagnostico_inicial.tscn")
 class ClienteSimulado extends ClienteLecturas:
 	var envios: Array[Dictionary] = []
 	var pista := ""
+	var fase := "Actividades"
+	var error_al_confirmar := false
+
+	func abrir_lectura_inicial() -> Resultado:
+		if fase.is_empty():
+			fase = "Lectura"
+		return recuperar_diagnostico()
+
+	func finalizar_lectura(_sesion: String) -> Resultado:
+		if error_al_confirmar:
+			return Resultado.new(0, {})
+		fase = "Actividades"
+		return recuperar_diagnostico()
 
 	func recuperar_diagnostico() -> Resultado:
+		if fase.is_empty():
+			return Resultado.new(404, {})
 		if envios.size() >= 2:
 			var dimensiones: Array[Dictionary] = []
 			for nivel in ["Literal", "Inferencial", "Crítico"]:
@@ -17,11 +32,17 @@ class ClienteSimulado extends ClienteLecturas:
 					"conAyuda": int(nivel == "Crítico"), "reintentos": int(nivel == "Crítico"),
 					"faltaEvidencia": nivel == "Crítico"
 				})
-			return Resultado.new(200, {"perfil": {"completado": true, "dimensiones": dimensiones}})
+			return Resultado.new(200, {
+				"fase": "Completado", "respuestas": envios, "pendientes": [],
+				"perfil": {"completado": true, "dimensiones": dimensiones}
+			})
 		return Resultado.new(200, {
-			"id": "diagnostico", "perfil": {"completado": false},
-			"lectura": {"titulo": "Lectura de prueba", "parrafos": ["Texto"], "referencia": "Fuente"},
-			"pendientes": [{
+			"id": "diagnostico", "fase": fase, "respuestas": [], "perfil": {"completado": false},
+			"lectura": {
+				"titulo": "Lectura de prueba", "tipologia": "Descriptivo",
+				"parrafos": ["Texto"], "referencia": "Fuente"
+			},
+			"pendientes": [] if fase == "Lectura" else [{
 				"id": 11, "orden": 6, "nivel": "Crítico", "consigna": "Elige una opción",
 				"ayuda": pista, "opciones": [{"codigo": "A", "texto": "A"}, {"codigo": "B", "texto": "B"}]
 			}]
@@ -63,6 +84,7 @@ func _abrir(cliente: ClienteLecturas) -> DiagnosticoInicial:
 
 func _probar() -> void:
 	create_timer(10).timeout.connect(func() -> void: quit(1))
+	await _probar_biblioteca()
 	var cliente := ClienteSimulado.new(root)
 	var pantalla := _abrir(cliente)
 	pantalla.get_node("%Pista").pressed.emit()
@@ -98,3 +120,61 @@ func _probar() -> void:
 			"El perfil debe mostrar las tres dimensiones.")
 	print("Diagnóstico inicial. Fallos: ", fallos)
 	quit(1 if fallos else 0)
+
+
+func _probar_biblioteca() -> void:
+	var cliente := ClienteSimulado.new(root)
+	cliente.fase = ""
+	var ingreso := preload("res://ingreso/ingreso.tscn").instantiate()
+	ingreso.servicio = cliente
+	root.add_child(ingreso)
+	ingreso.perfil = PerfilEstudiante.new("prueba_temporal")
+	ingreso.perfil.personaje = "Mujer"
+	ingreso.perfil.asignar_preferencias("Pruebas y errores", "Caso práctico", "Sin apoyo")
+	ingreso._continuar()
+	await process_frame
+	_comprobar(ingreso.pantalla is Vestibulo and cliente.fase.is_empty(),
+			"Entrar en la biblioteca no debe crear un diagnóstico.")
+	var vestibulo := ingreso.pantalla as Vestibulo
+	_comprobar("Iniciar lectura" in vestibulo.indicador.get_node("%Texto").text,
+			"Falta la indicación de la primera lectura.")
+	vestibulo.entrada_solicitada.emit(&"lecturas", &"Lecturas")
+	await process_frame
+	var sala := ingreso.pantalla as Biblioteca
+	var libro := sala.hud.libro
+	libro.ruta_marcas = ""
+	libro.animar_paginas = false
+	await _interactuar(sala, sala.puesto_consulta)
+	_comprobar(ingreso.pantalla == sala and not sala.expediente_abierto,
+			"La mesa debe permanecer bloqueada hasta confirmar la lectura.")
+	await _interactuar(sala, sala.atril)
+	_comprobar(libro.titulo.text == "Lectura de prueba" and libro.cubierta.visible,
+			"El libro debe abrir el documento devuelto por el servidor.")
+	libro.get_node("%Abrir").pressed.emit()
+	var terminar := libro.get_node("%TerminarLectura") as Button
+	_comprobar(terminar.is_visible_in_tree() and not libro.get_node("%Actividades").visible,
+			"El primer libro debe ofrecer terminar la lectura y reservar la práctica.")
+	cliente.error_al_confirmar = true
+	terminar.pressed.emit()
+	_comprobar(ingreso.ruta.fase == RutaDiagnostico.Fase.LECTURA and not terminar.disabled,
+			"Un fallo de conexión debe permitir volver a confirmar sin abrir la mesa.")
+	cliente.error_al_confirmar = false
+	terminar.pressed.emit()
+	_comprobar(ingreso.pantalla == sala and not sala.expediente_abierto,
+			"Terminar de leer debe devolver el control al personaje.")
+	await _interactuar(sala, sala.puesto_consulta)
+	_comprobar(ingreso.pantalla is DiagnosticoInicial, "Las preguntas deben abrirse en la mesa.")
+	ingreso.queue_free()
+	await process_frame
+
+
+func _interactuar(sala: Biblioteca, puesto: PuntoInteraccion) -> void:
+	sala.jugador.global_position = puesto.global_position
+	for paso in 3:
+		await physics_frame
+	for presionada: bool in [true, false]:
+		var tecla := InputEventKey.new()
+		tecla.physical_keycode = KEY_E
+		tecla.pressed = presionada
+		root.push_input(tecla)
+	await process_frame
