@@ -87,7 +87,7 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
             where s.EstudianteId == estudiante && s.Tipo != TipoSesion.Diagnostico && s.Lectura.OrigenId != CasoClima.Id
             from a in s.Asignaciones
             from r in a.Intentos
-            where r.Intento == 1 && a.Tarea != Tarea.Guiada
+            where r.Intento == 1
             join d in db.Decisiones on s.Id equals d.SesionId into decisiones
             from d in decisiones.DefaultIfEmpty()
             select new
@@ -95,7 +95,7 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
                 Item = new Item(s.Lectura.OrigenId, a.Pregunta.OrigenId),
                 s.Lectura.Version, s.Tipo,
                 Habilidad = (Habilidad?)d.Habilidad, Dificultad = (int?)d.Dificultad,
-                r.EnvioId, r.RespondidaEn, r.Intento, r.UsoAyuda, r.Correcta
+                r.EnvioId, r.RespondidaEn, r.Intento, Asistida = r.UsoAyuda || a.Tarea == Tarea.Guiada, r.Correcta
             }).ToListAsync(ct);
 
         var historial = new List<IntentoPractica>();
@@ -106,7 +106,7 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
                 : new Objetivo(fila.Habilidad!.Value, fila.Dificultad!.Value);
             if (objetivo.HasValue)
                 historial.Add(new(fila.Item, objetivo.Value, fila.EnvioId, fila.RespondidaEn,
-                    fila.Intento, fila.UsoAyuda, fila.Correcta));
+                    fila.Intento, fila.Asistida, fila.Correcta));
         }
         return historial;
     }
