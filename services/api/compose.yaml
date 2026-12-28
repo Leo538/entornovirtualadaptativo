@@ -24,6 +24,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: 8080
       ConnectionStrings__Archivo: "Host=postgres;Database=archivo;Username=archivo;Password=${POSTGRES_PASSWORD}"
+      Adaptacion__MinimoItems: ${ADAPTACION_ITEMS:-5}
+      Adaptacion__MinimoLecturas: ${ADAPTACION_LECTURAS:-2}
+      Adaptacion__UmbralMantener: ${ADAPTACION_MANTENER:-60}
+      Adaptacion__UmbralAvanzar: ${ADAPTACION_AVANZAR:-80}
       Desarrollo__alumno10: ${ALUMNO10_PASSWORD:?Falta ALUMNO10_PASSWORD}
       Desarrollo__alumno11: ${ALUMNO11_PASSWORD:?Falta ALUMNO11_PASSWORD}
     ports:

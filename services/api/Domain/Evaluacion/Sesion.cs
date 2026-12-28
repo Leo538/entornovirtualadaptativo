@@ -5,7 +5,7 @@ namespace Archivo.Domain.Evaluacion;
 public sealed class ConflictoDeSesion(string mensaje) : Exception(mensaje);
 public sealed class RespuestaInvalida(string mensaje) : Exception(mensaje);
 
-public enum TipoSesion { Practica, Diagnostico }
+public enum TipoSesion { Practica, Diagnostico, Recomendada }
 public enum FaseDiagnostico { Lectura, Actividades, Completado }
 
 public sealed class Sesion
@@ -17,7 +17,7 @@ public sealed class Sesion
     public required Lectura Lectura { get; init; }
     public DateTimeOffset IniciadaEn { get; init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? LecturaFinalizadaEn { get; private set; }
-    public FaseDiagnostico? Fase => Tipo != TipoSesion.Diagnostico ? null
+    public FaseDiagnostico? Fase => Tipo == TipoSesion.Practica ? null
         : TerminadaEn.HasValue ? FaseDiagnostico.Completado
         : LecturaFinalizadaEn.HasValue ? FaseDiagnostico.Actividades : FaseDiagnostico.Lectura;
     public DateTimeOffset? TerminadaEn { get; private set; }
@@ -26,8 +26,12 @@ public sealed class Sesion
 
     public static Sesion Iniciar(string estudiante, Lectura lectura, TipoSesion tipo = TipoSesion.Practica)
     {
-        var preguntas = tipo == TipoSesion.Diagnostico
-            ? lectura.SeleccionarDiagnostico() : lectura.SeleccionarPreguntas();
+        var preguntas = tipo switch
+        {
+            TipoSesion.Diagnostico => lectura.SeleccionarDiagnostico(),
+            TipoSesion.Practica => lectura.SeleccionarPreguntas(),
+            _ => throw new ArgumentException("Una práctica recomendada requiere un ítem asignado.", nameof(tipo))
+        };
         return new Sesion
         {
             Tipo = tipo,
@@ -41,10 +45,23 @@ public sealed class Sesion
         };
     }
 
+    public static Sesion Recomendar(string estudiante, Lectura lectura, int preguntaId)
+    {
+        var pregunta = lectura.Preguntas.Single(p => p.OrigenId == preguntaId);
+        return new Sesion
+        {
+            Tipo = TipoSesion.Recomendada,
+            EstudianteId = estudiante,
+            Lectura = lectura,
+            LecturaId = lectura.Id,
+            Asignaciones = [new Asignacion { Pregunta = pregunta, PreguntaId = pregunta.Id, Orden = 1 }]
+        };
+    }
+
     public void FinalizarLectura()
     {
-        if (Tipo != TipoSesion.Diagnostico)
-            throw new ConflictoDeSesion("Esta acción solo corresponde al diagnóstico.");
+        if (Tipo == TipoSesion.Practica)
+            throw new ConflictoDeSesion("La práctica libre no necesita confirmar la lectura.");
         LecturaFinalizadaEn ??= DateTimeOffset.UtcNow;
     }
 
@@ -58,8 +75,8 @@ public sealed class Sesion
     {
         VerificarLectura();
         var actual = Pendiente();
-        if (Tipo != TipoSesion.Diagnostico || actual == null || actual.Pregunta.OrigenId != preguntaId)
-            throw new ConflictoDeSesion("Solo puedes pedir ayuda para la pregunta actual del diagnóstico.");
+        if (Tipo == TipoSesion.Practica || actual == null || actual.Pregunta.OrigenId != preguntaId)
+            throw new ConflictoDeSesion("Solo puedes pedir ayuda para la pregunta actual.");
 
         actual.AyudaSolicitadaEn ??= DateTimeOffset.UtcNow;
         return actual;

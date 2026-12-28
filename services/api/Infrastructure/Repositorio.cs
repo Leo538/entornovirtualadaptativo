@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace Archivo.Infrastructure;
 
-public sealed class Repositorio(ArchivoDb db) : IContenidos, ISesiones
+public sealed class Repositorio(ArchivoDb db, Recomendaciones recomendaciones) : IContenidos, ISesiones
 {
     public Task<Lectura?> Buscar(int origenId, CancellationToken ct) =>
         db.Lecturas.Include(l => l.Preguntas).ThenInclude(p => p.Opciones).AsSplitQuery()
@@ -99,8 +99,12 @@ public sealed class Repositorio(ArchivoDb db) : IContenidos, ISesiones
             return null;
 
         var sesion = await DelEstudiante(estudiante).SingleAsync(s => s.Id == id, ct);
+        var pendiente = sesion.TerminadaEn == null;
         var resultado = accion(sesion);
         await db.SaveChangesAsync(ct);
+        // El recibo final y la siguiente asignación se confirman juntos, una sola vez.
+        if (pendiente && sesion.TerminadaEn.HasValue && sesion.Tipo != TipoSesion.Practica)
+            await recomendaciones.AlCompletar(sesion, ct);
         await transaccion.CommitAsync(ct);
         return resultado;
     }

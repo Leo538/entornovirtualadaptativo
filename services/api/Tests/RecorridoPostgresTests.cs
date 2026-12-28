@@ -26,7 +26,7 @@ public sealed class ConPostgresAttribute : FactAttribute
     }
 }
 
-public class RecorridoPostgresTests
+public partial class RecorridoPostgresTests
 {
     private const string Inicio = "/api/lecturas/20/sesion";
 

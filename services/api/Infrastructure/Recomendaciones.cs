@@ -1,0 +1,92 @@
+using Archivo.Application.Adaptacion;
+using Archivo.Domain.Adaptacion;
+using Archivo.Domain.Evaluacion;
+using Microsoft.EntityFrameworkCore;
+
+namespace Archivo.Infrastructure;
+
+public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, CatalogoPracticas catalogo)
+    : IRecomendaciones
+{
+    public async Task<Decision?> ObtenerOCrear(string estudiante, CancellationToken ct)
+    {
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        var diagnostico = await BloquearDiagnostico(estudiante, ct);
+        if (diagnostico == null)
+            return null;
+
+        // También cubre diagnósticos finalizados antes de instalar el motor.
+        var decision = await db.Decisiones.Include(d => d.Practica!).ThenInclude(p => p.Lectura)
+            .SingleOrDefaultAsync(d => d.DiagnosticoId == diagnostico.Id && d.Vigente, ct)
+            ?? await Guardar(diagnostico, null, ct);
+        await transaccion.CommitAsync(ct);
+        return decision;
+    }
+
+    // El repositorio mantiene el bloqueo de la sesión recién completada hasta confirmar la transacción.
+    internal async Task AlCompletar(Sesion sesion, CancellationToken ct)
+    {
+        if (sesion.Tipo == TipoSesion.Diagnostico)
+        {
+            await Guardar(sesion, null, ct);
+            return;
+        }
+
+        var diagnostico = await BloquearDiagnostico(sesion.EstudianteId, ct)
+            ?? throw new InvalidOperationException("Falta el diagnóstico de la práctica asignada.");
+        var previa = await db.Decisiones.SingleAsync(d => d.DiagnosticoId == diagnostico.Id &&
+            d.Vigente && d.SesionId == sesion.Id, ct);
+        previa.Archivar();
+        await db.SaveChangesAsync(ct);
+        await Guardar(diagnostico, previa.Objetivo, ct);
+    }
+
+    private Task<Sesion?> BloquearDiagnostico(string estudiante, CancellationToken ct) =>
+        db.Sesiones.FromSql($"""
+            SELECT * FROM sesiones WHERE "EstudianteId" = {estudiante}
+            AND "Tipo" = 'Diagnostico' AND "TerminadaEn" IS NOT NULL FOR UPDATE
+            """).Include(s => s.Perfil).AsSplitQuery().SingleOrDefaultAsync(ct);
+
+    private async Task<Decision> Guardar(Sesion diagnostico, Objetivo? anterior, CancellationToken ct)
+    {
+        var versiones = catalogo.Versiones;
+        var lecturas = await db.Lecturas.Where(l => versiones.Contains(l.Version))
+            .Include(l => l.Preguntas).ToListAsync(ct);
+        var historial = anterior.HasValue ? await Historial(diagnostico.EstudianteId, ct) : [];
+        var decision = asignar.Resolver(diagnostico, anterior, historial, lecturas);
+        db.Decisiones.Add(decision);
+        await db.SaveChangesAsync(ct);
+        return decision;
+    }
+
+    private async Task<List<IntentoPractica>> Historial(string estudiante, CancellationToken ct)
+    {
+        var filas = await (
+            from s in db.Sesiones
+            where s.EstudianteId == estudiante && s.Tipo != TipoSesion.Diagnostico
+            from a in s.Asignaciones
+            from r in a.Intentos
+            where r.Intento == 1
+            join d in db.Decisiones on s.Id equals d.SesionId into decisiones
+            from d in decisiones.DefaultIfEmpty()
+            select new
+            {
+                Item = new Item(s.Lectura.OrigenId, a.Pregunta.OrigenId),
+                s.Lectura.Version, s.Tipo,
+                Habilidad = (Habilidad?)d.Habilidad, Dificultad = (int?)d.Dificultad,
+                r.EnvioId, r.RespondidaEn, r.Intento, r.UsoAyuda, r.Correcta
+            }).ToListAsync(ct);
+
+        var historial = new List<IntentoPractica>();
+        foreach (var fila in filas)
+        {
+            var objetivo = fila.Tipo == TipoSesion.Practica
+                ? CatalogoPracticas.ClasificarPracticaLibre(fila.Version, fila.Item)
+                : new Objetivo(fila.Habilidad!.Value, fila.Dificultad!.Value);
+            if (objetivo.HasValue)
+                historial.Add(new(fila.Item, objetivo.Value, fila.EnvioId, fila.RespondidaEn,
+                    fila.Intento, fila.UsoAyuda, fila.Correcta));
+        }
+        return historial;
+    }
+}

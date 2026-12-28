@@ -22,6 +22,55 @@ namespace Archivo.Infrastructure.Migraciones
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Archivo.Domain.Adaptacion.Decision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreadaEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DiagnosticoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Dificultad")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Evidencia")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Habilidad")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Regla")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("SesionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Vigente")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiagnosticoId")
+                        .IsUnique()
+                        .HasFilter("\"Vigente\"");
+
+                    b.HasIndex("SesionId")
+                        .IsUnique();
+
+                    b.ToTable("decisiones_adaptativas", (string)null);
+                });
+
             modelBuilder.Entity("Archivo.Domain.Contenido.Lectura", b =>
                 {
                     b.Property<Guid>("Id")
@@ -259,6 +308,22 @@ namespace Archivo.Infrastructure.Migraciones
                         .HasFilter("\"Tipo\" = 'Practica'");
 
                     b.ToTable("sesiones", (string)null);
+                });
+
+            modelBuilder.Entity("Archivo.Domain.Adaptacion.Decision", b =>
+                {
+                    b.HasOne("Archivo.Domain.Evaluacion.Sesion", null)
+                        .WithMany()
+                        .HasForeignKey("DiagnosticoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Archivo.Domain.Evaluacion.Sesion", "Practica")
+                        .WithOne()
+                        .HasForeignKey("Archivo.Domain.Adaptacion.Decision", "SesionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Practica");
                 });
 
             modelBuilder.Entity("Archivo.Domain.Contenido.Opcion", b =>

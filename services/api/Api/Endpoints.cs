@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Archivo.Application;
+using Archivo.Application.Adaptacion;
 using Archivo.Domain.Evaluacion;
 
 namespace Archivo.Api;
@@ -9,6 +10,12 @@ internal static class Endpoints
     public static void MapearRecorrido(this RouteGroupBuilder api)
     {
         api.MapGet("/yo", (ClaimsPrincipal usuario) => new { id = Estudiante(usuario) });
+        api.MapPost("/recomendacion", async (ClaimsPrincipal usuario, IRecomendaciones servicio, CancellationToken ct) =>
+        {
+            var decision = await servicio.ObtenerOCrear(Estudiante(usuario), ct);
+            return Encontrado(decision == null ? null : RecomendacionDto.De(decision));
+        }).Produces<RecomendacionDto>().Produces(404);
+
         api.MapPost("/diagnostico", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
             Encontrado(await servicio.IniciarDiagnostico(Estudiante(usuario), ct))).Produces<SesionDto>().Produces(404);
 

@@ -1,3 +1,5 @@
+using Archivo.Application.Adaptacion;
+using Archivo.Domain.Adaptacion;
 using Archivo.Api;
 using Archivo.Application;
 using Archivo.Infrastructure;
@@ -10,6 +12,12 @@ var servicios = builder.Services;
 
 servicios.AddDbContext<ArchivoDb>(opciones =>
     opciones.UseNpgsql(builder.Configuration.GetConnectionString("Archivo")));
+var criterios = builder.Configuration.GetSection("Adaptacion").Get<CriteriosPiloto>() ?? new();
+servicios.AddSingleton(new MotorRecomendacion(criterios));
+servicios.AddSingleton(CatalogoPracticas.Piloto);
+servicios.AddScoped<AsignarPractica>();
+servicios.AddScoped<Recomendaciones>();
+servicios.AddScoped<IRecomendaciones>(p => p.GetRequiredService<Recomendaciones>());
 servicios.AddScoped<Repositorio>();
 servicios.AddScoped<IContenidos>(p => p.GetRequiredService<Repositorio>());
 servicios.AddScoped<ISesiones>(p => p.GetRequiredService<Repositorio>());
