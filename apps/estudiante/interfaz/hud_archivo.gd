@@ -6,6 +6,9 @@ signal perfil_solicitado
 
 var caso: CatalogoCasos.Caso
 var modalidad: EjercicioEvidencia.Modalidad
+var _cliente: ClienteLecturas
+
+@onready var tutor: TutorLecturas = %TutorLecturas
 
 @onready var recorrido: RecorridoLectura = %RecorridoLectura
 @onready var libro: LibroLecturas = %LibroLecturas
@@ -17,6 +20,8 @@ func _ready() -> void:
 	_ajustar_lectura()
 	%Cerrar.pressed.connect(cierre_solicitado.emit)
 	%PerfilLector.pressed.connect(perfil_solicitado.emit)
+	%SalirTutor.pressed.connect(cierre_solicitado.emit)
+	tutor.practica_solicitada.connect(recorrido.iniciar)
 	libro.cierre_solicitado.connect(cierre_solicitado.emit)
 	%IrActividad.pressed.connect(_ir_a_actividad)
 	actividad.lectura_solicitada.connect(_ir_a_lectura)
@@ -48,6 +53,7 @@ func accion_consulta() -> String:
 
 
 func configurar_atril(cliente: ClienteLecturas, estudiante_id: String, ruta: RutaDiagnostico) -> void:
+	_cliente = cliente
 	get_viewport().size_changed.connect(_ubicar_aviso)
 	_ubicar_aviso()
 	libro.ruta_marcas = "user://marcas_%s.cfg" % estudiante_id.validate_filename()
@@ -66,14 +72,13 @@ func _ubicar_aviso() -> void:
 func abrir_documento(lectura: LecturaCatalogo) -> void:
 	%Expediente.show()
 	if recorrido.configurado():
-		recorrido.iniciar()
+		recorrido.iniciar(recorrido.lectura_en_atril)
 		return
 	_mostrar_vista(libro)
 	libro.abrir(lectura)
 
 
 func _preparar_lectura() -> void:
-	%PerfilLector.hide()
 	%Categoria.text = "EXPEDIENTE  ·  LECTURA INICIAL"
 	%Titulo.text = caso.titulo
 	%Texto.text = caso.texto
@@ -94,7 +99,6 @@ func _preparar_consulta() -> void:
 			%Texto.text = ejercicio.apoyo
 			%Apoyo.text = ejercicio.pregunta
 		_:
-			%PerfilLector.visible = recorrido.configurado()
 			%Categoria.text = "LECTURAS  ·  ORIENTACIÓN DEL TUTOR"
 			%Texto.text = ejercicio.pregunta
 			%Apoyo.text = ejercicio.pista
@@ -110,7 +114,13 @@ func mostrar_expediente(abierto: bool, practicar: bool = false, consultar: bool 
 		recorrido.cancelar()
 	%Expediente.visible = abierto
 	if abierto:
-		if practicar:
+		if consultar and recorrido.configurado():
+			if recorrido.actividad_en_mesa.is_empty():
+				_mostrar_vista(tutor)
+				tutor.consultar(_cliente)
+			else:
+				recorrido.iniciar(recorrido.actividad_en_mesa)
+		elif practicar:
 			_ir_a_actividad()
 		else:
 			_ir_a_lectura()
@@ -127,6 +137,7 @@ func _enfocar_resultado(resultado: Control) -> void:
 
 func _mostrar_vista(vista: Control) -> void:
 	%Panel.visible = vista == %Panel
+	tutor.visible = vista == tutor
 	actividad.visible = vista == actividad
 	libro.visible = vista == libro
 	recorrido.visible = vista == recorrido

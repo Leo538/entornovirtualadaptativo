@@ -1,0 +1,122 @@
+extends SceneTree
+## Prueba la interfaz del tutor con decisiones simuladas y sin escribir el perfil del alumno.
+
+
+class ClientePrueba extends ClienteLecturas:
+	var fase := "Lectura"
+	var sin_conexion := true
+	var envios: Array[Dictionary] = []
+
+	func obtener_recomendacion() -> Resultado:
+		if sin_conexion:
+			return Resultado.new(0, {})
+		return Resultado.new(200, {
+			"dimension": "Crítico", "dificultad": 1, "titulo": "Libro de prueba",
+			"estado": "SinContenido" if fase == "Completado" else "Pendiente",
+			"sesionId": "asignada", "fase": fase,
+			"mensaje": "Practica la intención de una expresión.", "motivo": "Decisión de prueba"
+		})
+
+	func recuperar_sesion(sesion: String) -> Resultado:
+		if sesion != "asignada":
+			return Resultado.new(404, {})
+		return Resultado.new(200, {
+			"id": sesion, "tipo": "Recomendada", "fase": fase, "respuestas": [],
+			"lectura": {"titulo": "Libro de prueba", "tipologia": "Descriptivo",
+				"parrafos": ["Párrafo de prueba."], "referencia": "Fuente"},
+			"pendientes": [] if fase == "Lectura" else [{
+				"id": 12, "orden": 1, "nivel": "Crítico", "consigna": "¿Qué función cumple?",
+				"opciones": [{"codigo": "A", "texto": "A) Explicar"}]
+			}]
+		})
+
+	func finalizar_lectura(sesion: String) -> Resultado:
+		fase = "Actividades"
+		return recuperar_sesion(sesion)
+
+	func responder(sesion: String, envio: Dictionary) -> Resultado:
+		envios.append(envio.duplicate())
+		if envios.size() == 1 or sesion != "asignada":
+			return Resultado.new(0, {})
+		fase = "Completado"
+		return Resultado.new(200, {
+			"envioId": envio.envioId, "codigo": "A", "correcta": true, "justificacion": "Bien"
+		})
+
+
+var fallos := 0
+
+
+func _initialize() -> void:
+	_probar.call_deferred()
+
+
+func _comprobar(condicion: bool, mensaje: String) -> void:
+	if not condicion:
+		push_error(mensaje)
+		fallos += 1
+
+
+func _abrir_sala(cliente: ClienteLecturas) -> Biblioteca:
+	var sala := preload("res://escenas/biblioteca.tscn").instantiate() as Biblioteca
+	var perfil := PerfilEstudiante.new("temporal")
+	perfil.asignar_preferencias("Pruebas y errores", "Caso práctico", "Sin apoyo")
+	var ruta := RutaDiagnostico.new()
+	ruta.recibir({"fase": "Completado", "respuestas": []})
+	sala.configurar("Mujer", perfil.caso)
+	sala.conectar_lecturas(cliente, perfil.estudiante_id, ruta)
+	root.add_child(sala)
+	sala.hud.libro.ruta_marcas = ""
+	sala.hud.libro.animar_paginas = false
+	return sala
+
+
+func _probar() -> void:
+	create_timer(10).timeout.connect(func() -> void: quit(1))
+	var cliente := ClientePrueba.new(root)
+	var sala := _abrir_sala(cliente)
+	await process_frame
+	var hud := sala.hud
+	hud.mostrar_expediente(true, false, true)
+	var abrir := hud.get_node("%AbrirPractica") as Button
+	_comprobar(abrir.text == "Reintentar", "Se debe poder recuperar una consulta fallida.")
+	cliente.sin_conexion = false
+	abrir.pressed.emit()
+	_comprobar(abrir.text == "Abrir práctica" and hud.get_node("%PerfilLector").is_visible_in_tree(),
+			"El tutor debe ofrecer la práctica y el perfil.")
+	abrir.pressed.emit()
+	var libro := hud.libro
+	_comprobar(libro.is_visible_in_tree() and libro.titulo.text == "Libro de prueba",
+			"El libro debe corresponder a la sesión del servidor.")
+	libro.get_node("%Abrir").pressed.emit()
+	libro.get_node("%TerminarLectura").pressed.emit()
+	_comprobar(hud.recorrido.actividad_en_mesa == "asignada", "La lectura debe habilitar la mesa.")
+	sala.queue_free()
+	await process_frame
+
+	sala = _abrir_sala(cliente)
+	await process_frame
+	hud = sala.hud
+	hud.mostrar_expediente(true, false, true)
+	abrir = hud.get_node("%AbrirPractica")
+	_comprobar(abrir.text == "Continuar actividad", "Debe recuperar la fase desde la API.")
+	abrir.pressed.emit()
+	var vista := hud.actividad.cuestionario
+	_comprobar(vista.is_visible_in_tree() and vista.consigna.text == "¿Qué función cumple?",
+			"La recomendación debe reanudar la pregunta pendiente.")
+	var a := vista.opciones.get_node("A") as Button
+	a.button_pressed = true
+	vista.confirmar.pressed.emit()
+	_comprobar(a.button_pressed and vista.confirmar.text == "Reenviar respuesta",
+			"Un corte debe conservar la opción elegida.")
+	vista.confirmar.pressed.emit()
+	_comprobar(cliente.envios.size() == 2 and cliente.envios[0] == cliente.envios[1],
+			"El reenvío debe conservar el identificador y la respuesta.")
+	hud.mostrar_expediente(false)
+	hud.mostrar_expediente(true, false, true)
+	_comprobar(not abrir.visible and hud.get_node("%TituloPractica").text == "Sin práctica disponible",
+			"No se puede ofrecer una actividad inexistente.")
+	sala.queue_free()
+	await process_frame
+	print("Recomendación del tutor. Fallos: ", fallos)
+	quit(1 if fallos else 0)

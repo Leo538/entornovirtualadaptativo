@@ -42,6 +42,8 @@ func recibir(datos: Dictionary) -> void:
 
 func guia_vestibulo() -> String:
 	match fase:
+		Fase.COMPLETADO:
+			return "Tu práctica  ·  Consulta al tutor de Lecturas"
 		Fase.NUEVA:
 			return "Iniciar lectura  ·  Ve a Lecturas, al oeste"
 		Fase.LECTURA:
@@ -56,6 +58,8 @@ func guia_vestibulo() -> String:
 
 func guia_sala() -> String:
 	match fase:
+		Fase.COMPLETADO:
+			return "Consulta al tutor, a la derecha"
 		Fase.ACTIVIDADES:
 			return "Ve a la mesa de análisis, a la derecha"
 		Fase.SIN_CONEXION:

@@ -4,6 +4,7 @@ extends PanelContainer
 
 signal vista_solicitada(vista: Control)
 signal cierre_solicitado
+signal cambio_de_practica
 
 const LECTURA_ID := 20
 
@@ -13,6 +14,9 @@ var _libro: LibroLecturas
 var _actividad: ActividadEvidencia
 var _preguntas: PreguntasLectura
 var _sesion: String
+var _recomendada := ""
+var lectura_en_atril := ""
+var actividad_en_mesa := ""
 var _pendientes: Array
 var _recibos: Array
 var _envio: Dictionary
@@ -34,7 +38,7 @@ func configurar(
 	_preguntas.libro_solicitado.connect(vista_solicitada.emit.bind(libro))
 	_preguntas.respuesta_solicitada.connect(_responder)
 	_preguntas.avance_solicitado.connect(_actualizar_pregunta)
-	$Contenido/Reintentar.pressed.connect(iniciar)
+	$Contenido/Reintentar.pressed.connect(_reintentar)
 	$Contenido/Salir.pressed.connect(cierre_solicitado.emit)
 
 
@@ -47,12 +51,22 @@ func cancelar() -> void:
 	_generacion += 1
 
 
-func iniciar() -> void:
+func iniciar(sesion_recomendada: String = "") -> void:
+	_recomendada = sesion_recomendada
+	_reintentar()
+
+
+func _reintentar() -> void:
 	_generacion += 1
 	var solicitud := _generacion
 	vista_solicitada.emit(self)
 	$Contenido/Mensaje.text = "Recuperando la lectura y tus actividades…"
 	$Contenido/Reintentar.hide()
+	if not _recomendada.is_empty():
+		var respuesta := await _cliente.recuperar_sesion(_recomendada)
+		if _aceptar(respuesta, solicitud):
+			_abrir_recomendacion(respuesta.datos)
+		return
 	if _ruta.fase != RutaDiagnostico.Fase.COMPLETADO:
 		var diagnostico := await _cliente.abrir_lectura_inicial()
 		if not _aceptar(diagnostico, solicitud):
@@ -87,21 +101,41 @@ func _abrir_lectura_inicial(datos: Dictionary) -> void:
 	_libro.abrir(LecturaCatalogo.desde_api(datos.lectura), _sesion if pendiente else "")
 
 
+func _abrir_recomendacion(datos: Dictionary) -> void:
+	_sesion = datos.id
+	var pendiente: bool = datos.fase == "Lectura"
+	lectura_en_atril = _sesion if pendiente else ""
+	actividad_en_mesa = _sesion if datos.fase == "Actividades" else ""
+	cambio_de_practica.emit()
+	if pendiente:
+		vista_solicitada.emit(_libro)
+		_libro.abrir(LecturaCatalogo.desde_api(datos.lectura), _sesion)
+	else:
+		_preparar_practica(datos)
+		_abrir_actividad()
+
+
 func _finalizar_lectura() -> void:
-	if _ruta.fase != RutaDiagnostico.Fase.LECTURA:
+	var es_diagnostico := _recomendada.is_empty()
+	if es_diagnostico and _ruta.fase != RutaDiagnostico.Fase.LECTURA:
 		return
 	var solicitud := _generacion
 	_libro.confirmar_lectura(true)
 	var resultado := await _cliente.finalizar_lectura(_sesion)
 	if solicitud != _generacion:
 		# El alumno pudo cerrar el libro mientras el servidor guardaba la lectura.
-		if resultado.correcto() and not _libro.is_visible_in_tree():
+		if es_diagnostico and resultado.correcto() and not _libro.is_visible_in_tree():
 			_ruta.recibir(resultado.datos)
 		return
 	if not resultado.correcto():
 		_libro.confirmar_lectura(false)
 		return
-	_ruta.recibir(resultado.datos)
+	if es_diagnostico:
+		_ruta.recibir(resultado.datos)
+	else:
+		lectura_en_atril = ""
+		actividad_en_mesa = _sesion
+		cambio_de_practica.emit()
 	cierre_solicitado.emit()
 
 
@@ -109,7 +143,10 @@ func _abrir_practica(solicitud: int) -> void:
 	var respuesta := await _cliente.iniciar_o_retomar(LECTURA_ID)
 	if not _aceptar(respuesta, solicitud):
 		return
-	var datos := respuesta.datos
+	_preparar_practica(respuesta.datos)
+
+
+func _preparar_practica(datos: Dictionary) -> void:
 	_sesion = datos.id
 	_pendientes = datos.pendientes
 	_recibos = datos.respuestas
@@ -138,7 +175,7 @@ func _actualizar_pregunta() -> void:
 
 func _responder(codigo: String) -> void:
 	if _recargar:
-		iniciar()
+		_reintentar()
 		return
 	if _envio.is_empty():
 		_envio = {
@@ -163,5 +200,8 @@ func _responder(codigo: String) -> void:
 	_recibos.append(respuesta.datos)
 	_pendientes.pop_front()
 	_envio = {}
+	if not _recomendada.is_empty() and _pendientes.is_empty():
+		actividad_en_mesa = ""
+		cambio_de_practica.emit()
 	_preguntas.mostrar_recibo(respuesta.datos, _pendientes.is_empty())
 	_libro.habilitar_actividades(_pendientes.is_empty())

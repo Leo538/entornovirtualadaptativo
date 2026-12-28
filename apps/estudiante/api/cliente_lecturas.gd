@@ -69,6 +69,14 @@ func pedir_ayuda(sesion: String, pregunta_id: int) -> Resultado:
 			{"preguntaId": pregunta_id})
 
 
+func obtener_recomendacion() -> Resultado:
+	return await _solicitar("/recomendacion", HTTPClient.METHOD_POST)
+
+
+func recuperar_sesion(sesion: String) -> Resultado:
+	return await _solicitar("/sesiones/%s" % sesion.uri_encode(), HTTPClient.METHOD_GET)
+
+
 func iniciar_o_retomar(origen: int) -> Resultado:
 	return await _solicitar("/lecturas/%d/sesion" % origen, HTTPClient.METHOD_POST)
 

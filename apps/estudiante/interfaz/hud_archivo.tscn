@@ -10,6 +10,8 @@
 
 [ext_resource type="Script" path="res://actividades/recorrido_lectura.gd" id="5_recorrido"]
 
+[ext_resource type="Script" path="res://interfaz/tutor_lecturas.gd" id="6_tutor"]
+
 [node name="HudArchivo" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
@@ -131,14 +133,6 @@ theme_type_variation = &"Ayuda"
 text = ""
 autowrap_mode = 3
 
-[node name="PerfilLector" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="Button"]
-unique_name_in_owner = true
-visible = false
-theme_type_variation = &"Alternativa"
-text = "Ver mi perfil lector"
-custom_minimum_size = Vector2(0, 42)
-mouse_default_cursor_shape = 2
-
 [node name="Acciones" parent="Expediente/Desplazamiento/Centro/Panel/Contenido" type="HBoxContainer"]
 theme_override_constants/separation = 12
 
@@ -155,6 +149,61 @@ unique_name_in_owner = true
 size_flags_horizontal = 3
 text = "Ir a la actividad"
 custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+
+[node name="TutorLecturas" type="PanelContainer" parent="Expediente/Desplazamiento/Centro"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(590, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+script = ExtResource("6_tutor")
+
+[node name="Contenido" type="VBoxContainer" parent="Expediente/Desplazamiento/Centro/TutorLecturas"]
+theme_override_constants/separation = 14
+
+[node name="Dimension" type="Label" parent="Expediente/Desplazamiento/Centro/TutorLecturas/Contenido"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Dorado"
+
+[node name="TituloPractica" type="Label" parent="Expediente/Desplazamiento/Centro/TutorLecturas/Contenido"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Encabezado"
+
+[node name="Separador" type="HSeparator" parent="Expediente/Desplazamiento/Centro/TutorLecturas/Contenido"]
+
+[node name="MensajePractica" type="Label" parent="Expediente/Desplazamiento/Centro/TutorLecturas/Contenido"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Lectura"
+
+[node name="MotivoPractica" type="Label" parent="Expediente/Desplazamiento/Centro/TutorLecturas/Contenido"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"LecturaCompacta"
+
+[node name="AbrirPractica" type="Button" parent="Expediente/Desplazamiento/Centro/TutorLecturas/Contenido"]
+unique_name_in_owner = true
+text = "Abrir práctica"
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+
+[node name="PerfilLector" parent="Expediente/Desplazamiento/Centro/TutorLecturas/Contenido" type="Button"]
+unique_name_in_owner = true
+theme_type_variation = &"Alternativa"
+text = "Ver mi perfil lector"
+custom_minimum_size = Vector2(0, 42)
+mouse_default_cursor_shape = 2
+
+[node name="SalirTutor" type="Button" parent="Expediente/Desplazamiento/Centro/TutorLecturas/Contenido"]
+unique_name_in_owner = true
+theme_type_variation = &"Alternativa"
+text = "Volver a la sala"
+custom_minimum_size = Vector2(0, 42)
 mouse_default_cursor_shape = 2
 
 [node name="ActividadEvidencia" parent="Expediente/Desplazamiento/Centro" instance=ExtResource("2_actividad")]

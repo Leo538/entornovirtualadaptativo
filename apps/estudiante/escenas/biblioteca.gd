@@ -48,6 +48,7 @@ func _ready() -> void:
 		hud.configurar_atril(_cliente, _estudiante_id, _ruta)
 		hud.perfil_solicitado.connect(diagnostico_solicitado.emit)
 		_ruta.actualizada.connect(_actualizar_ruta)
+		hud.recorrido.cambio_de_practica.connect(_actualizar_ruta)
 		_actualizar_ruta()
 	elif atril != null:
 		# La escena aislada y las pruebas sin servidor conservan el catálogo de demostración.
@@ -98,7 +99,8 @@ func _diagnostico_pendiente() -> bool:
 
 
 func _actualizar_ruta() -> void:
-	mapa.get_node("Rotulos/Mesa").texto = "Mesa de análisis" if _diagnostico_pendiente() else "Tutor"
+	var mesa := _diagnostico_pendiente() or not hud.recorrido.actividad_en_mesa.is_empty()
+	mapa.get_node("Rotulos/Mesa").texto = "Mesa de análisis" if mesa else "Tutor"
 	_actualizar_aviso()
 
 
@@ -107,9 +109,14 @@ func _actualizar_aviso() -> void:
 	if cerca_de_salida:
 		hud.mostrar_aviso("E · Volver al vestíbulo")
 	elif punto_cercano == null:
-		hud.mostrar_aviso(_ruta.guia_sala() if _ruta != null else "")
+		if not hud.recorrido.actividad_en_mesa.is_empty():
+			hud.mostrar_aviso("Ve a la mesa de análisis, a la derecha")
+		else:
+			hud.mostrar_aviso(_ruta.guia_sala() if _ruta != null else "")
 	elif punto_cercano == atril:
-		if _ruta != null and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
+		if not hud.recorrido.lectura_en_atril.is_empty():
+			hud.mostrar_aviso("E · Continuar práctica")
+		elif _ruta != null and _ruta.fase == RutaDiagnostico.Fase.ACTIVIDADES:
 			hud.mostrar_aviso("E · Releer    |    Mesa de análisis →")
 		else:
 			hud.mostrar_aviso("E · Abrir lectura" if _cliente != null or lectura_atril != null else "Lectura no disponible")
@@ -123,7 +130,10 @@ func _actualizar_aviso() -> void:
 	elif punto_cercano == estacion_actividad:
 		hud.mostrar_aviso("E · Ir a la actividad")
 	elif punto_cercano == puesto_consulta:
-		hud.mostrar_aviso(hud.accion_consulta())
+		if not hud.recorrido.actividad_en_mesa.is_empty():
+			hud.mostrar_aviso("E · Responder en la mesa")
+		else:
+			hud.mostrar_aviso(hud.accion_consulta())
 	else:
 		hud.mostrar_aviso("E · Abrir expediente")
 
