@@ -49,7 +49,7 @@ public sealed class Repositorio(ArchivoDb db, Recomendaciones recomendaciones) :
     public Task<Sesion?> Diagnostico(string estudiante, CancellationToken ct) =>
         DelEstudiante(estudiante).SingleOrDefaultAsync(s => s.Tipo == TipoSesion.Diagnostico, ct);
 
-    public async Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, TipoSesion tipo, CancellationToken ct)
+    public async Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, TipoSesion tipo, CancellationToken ct, bool entradaBreve = false)
     {
         var existentes = DelEstudiante(estudiante).Where(s => s.Tipo == tipo);
         if (tipo == TipoSesion.Practica)
@@ -58,7 +58,7 @@ public sealed class Repositorio(ArchivoDb db, Recomendaciones recomendaciones) :
         if (previa != null)
             return previa;
 
-        var sesion = Sesion.Iniciar(estudiante, lectura, tipo);
+        var sesion = Sesion.Iniciar(estudiante, lectura, tipo, entradaBreve);
         db.Sesiones.Add(sesion);
         try
         {

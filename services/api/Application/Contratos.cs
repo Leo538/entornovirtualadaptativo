@@ -14,7 +14,7 @@ public interface ISesiones
     Task<Sesion?> Buscar(string estudiante, Guid id, CancellationToken ct);
     Task<Sesion?> Activa(string estudiante, int lecturaId, CancellationToken ct);
     Task<Sesion?> Diagnostico(string estudiante, CancellationToken ct);
-    Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, TipoSesion tipo, CancellationToken ct);
+    Task<Sesion> ObtenerOCrear(string estudiante, Lectura lectura, TipoSesion tipo, CancellationToken ct, bool entradaBreve = false);
     Task<Sesion?> FinalizarLectura(string estudiante, Guid id, CancellationToken ct);
     Task<Asignacion?> PedirAyuda(string estudiante, Guid id, int preguntaId, CancellationToken ct);
     Task<Respuesta?> Responder(string estudiante, Guid id, EnvioDto envio, CancellationToken ct);

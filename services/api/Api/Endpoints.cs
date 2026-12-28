@@ -16,6 +16,10 @@ internal static class Endpoints
             return Encontrado(decision == null ? null : RecomendacionDto.De(decision));
         }).Produces<RecomendacionDto>().Produces(404);
 
+        // Ambas entradas recuperan la misma sesión si el alumno ya tenía progreso.
+        api.MapPost("/primera-practica", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
+            Encontrado(await servicio.IniciarDiagnostico(Estudiante(usuario), ct, entradaBreve: true)))
+            .Produces<SesionDto>().Produces(404);
         api.MapPost("/diagnostico", async (ClaimsPrincipal usuario, Recorrido servicio, CancellationToken ct) =>
             Encontrado(await servicio.IniciarDiagnostico(Estudiante(usuario), ct))).Produces<SesionDto>().Produces(404);
 

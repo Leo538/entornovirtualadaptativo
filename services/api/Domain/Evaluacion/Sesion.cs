@@ -25,10 +25,11 @@ public sealed class Sesion
     public List<Asignacion> Asignaciones { get; init; } = [];
     public List<PerfilDimension> Perfil { get; init; } = [];
 
-    public static Sesion Iniciar(string estudiante, Lectura lectura, TipoSesion tipo = TipoSesion.Practica)
+    public static Sesion Iniciar(string estudiante, Lectura lectura, TipoSesion tipo = TipoSesion.Practica, bool entradaBreve = false)
     {
         var preguntas = tipo switch
         {
+            TipoSesion.Diagnostico when entradaBreve => lectura.SeleccionarDiagnostico().Take(1),
             TipoSesion.Diagnostico => lectura.SeleccionarDiagnostico(),
             TipoSesion.Practica => lectura.SeleccionarPreguntas(),
             _ => throw new ArgumentException("Una práctica recomendada requiere un ítem asignado.", nameof(tipo))
@@ -132,7 +133,7 @@ public sealed class Sesion
             Codigo = codigo,
             Fragmentos = seleccion,
             Correcta = codigo == actual.Pregunta.Clave && evidencia.Valida,
-            Justificacion = Tipo == TipoSesion.Diagnostico && intento == 1 && codigo != actual.Pregunta.Clave
+            Justificacion = Tipo == TipoSesion.Diagnostico && Asignaciones.Count > 1 && intento == 1 && codigo != actual.Pregunta.Clave
                 ? "Puedes volver a intentarlo o continuar. Tu primera respuesta ya está guardada."
                 : evidencia.Comentario + actual.Pregunta.Justificacion
         };

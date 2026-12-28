@@ -22,7 +22,7 @@ public sealed class Recorrido(IContenidos contenidos, ISesiones sesiones)
         return SesionDto.De(await sesiones.ObtenerOCrear(estudiante, lectura, TipoSesion.Practica, ct));
     }
 
-    public async Task<SesionDto?> IniciarDiagnostico(string estudiante, CancellationToken ct)
+    public async Task<SesionDto?> IniciarDiagnostico(string estudiante, CancellationToken ct, bool entradaBreve = false)
     {
         var previa = await sesiones.Diagnostico(estudiante, ct);
         if (previa != null)
@@ -30,7 +30,7 @@ public sealed class Recorrido(IContenidos contenidos, ISesiones sesiones)
 
         var lectura = await contenidos.Buscar(CatalogoPracticas.LecturaInicial, ct);
         return lectura == null ? null :
-            SesionDto.De(await sesiones.ObtenerOCrear(estudiante, lectura, TipoSesion.Diagnostico, ct));
+            SesionDto.De(await sesiones.ObtenerOCrear(estudiante, lectura, TipoSesion.Diagnostico, ct, entradaBreve));
     }
 
     public async Task<SesionDto?> Diagnostico(string estudiante, CancellationToken ct) =>

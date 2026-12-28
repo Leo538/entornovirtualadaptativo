@@ -24,6 +24,20 @@ public class SesionTests
     }
 
     [Fact]
+    public void LaPrimeraPracticaSoloRecogeUnaObservacion()
+    {
+        var sesion = Sesion.Iniciar("nuevo", Nueva().Lectura, TipoSesion.Diagnostico, entradaBreve: true);
+        var item = Assert.Single(sesion.Asignaciones);
+        sesion.FinalizarLectura();
+        var envio = Guid.NewGuid();
+        var respuesta = sesion.Responder(envio, item.Pregunta.OrigenId, "B");
+        Assert.Same(respuesta, sesion.Responder(envio, item.Pregunta.OrigenId, "B"));
+        Assert.Equal(FaseSesion.Completado, sesion.Fase);
+        Assert.Equal(1, sesion.Perfil.Sum(d => d.Respondidos));
+        Assert.All(sesion.Perfil, d => Assert.True(d.FaltaEvidencia));
+    }
+
+    [Fact]
     public void OrdenaPorNivelYRechazaOpcionesAjenas()
     {
         var sesion = Nueva();
