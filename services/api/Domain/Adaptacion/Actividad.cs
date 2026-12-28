@@ -21,7 +21,7 @@ public sealed record Actividad(Item Item, Objetivo Objetivo, UsoActividad Uso, p
 
 public enum Regla
 {
-    ApoyoInicial, ExplorarDimension, Entrada, PracticaAdicional, Refuerzo, Mantener, Avanzar, AvancePendiente
+    ApoyoInicial, ExplorarDimension, Entrada, PracticaAdicional, Refuerzo, Mantener, Avanzar, AvancePendiente, CasoIntegrado
 }
 
 public sealed record Plan(Objetivo Objetivo, Actividad? Actividad, Regla Regla, string Motivo, Evidencia Evidencia);

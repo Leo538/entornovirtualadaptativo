@@ -1,3 +1,4 @@
+using Archivo.Domain.Adaptacion;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -24,6 +25,10 @@ public sealed class ImportarCatalogo(IContenidos contenidos, CatalogoPracticas c
             catalogo.ValidarImportacion(lectura);
             lecturas.Add(lectura);
         }
+
+        if (lecturas.SingleOrDefault(l => l.OrigenId == 3) is { } a &&
+            lecturas.SingleOrDefault(l => l.OrigenId == 12) is { } b)
+            lecturas.Add(CasoClima.Crear(a, b));
 
         var resultado = new List<string>();
         foreach (var lectura in lecturas)

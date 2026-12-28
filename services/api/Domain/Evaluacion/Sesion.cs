@@ -1,3 +1,4 @@
+using Archivo.Domain.Adaptacion;
 using Archivo.Domain.Contenido;
 
 namespace Archivo.Domain.Evaluacion;
@@ -66,6 +67,13 @@ public sealed class Sesion
         return new() { Pregunta = pregunta, PreguntaId = pregunta.Id, Orden = orden, Tarea = tarea };
     }
 
+    public static Sesion AbrirCaso(string estudiante, Lectura lectura) => new()
+    {
+        Tipo = TipoSesion.Recomendada, EstudianteId = estudiante, Lectura = lectura, LecturaId = lectura.Id,
+        Asignaciones = [CrearTarea(lectura, 1, 1, Tarea.Dato), CrearTarea(lectura, 2, 2, Tarea.Relacion),
+            CrearTarea(lectura, 3, 3, Tarea.Conclusion)]
+    };
+
     public void FinalizarLectura()
     {
         if (Tipo == TipoSesion.Practica)
@@ -83,7 +91,7 @@ public sealed class Sesion
     {
         VerificarLectura();
         var actual = Pendiente();
-        if (Tipo == TipoSesion.Practica || actual == null || actual.Tarea == Tarea.Transferencia || actual.Pregunta.OrigenId != preguntaId)
+        if (Tipo == TipoSesion.Practica || actual == null || actual.Tarea >= Tarea.Transferencia || actual.Pregunta.OrigenId != preguntaId)
             throw new ConflictoDeSesion("Solo puedes pedir ayuda para la pregunta actual.");
 
         actual.AyudaSolicitadaEn ??= DateTimeOffset.UtcNow;

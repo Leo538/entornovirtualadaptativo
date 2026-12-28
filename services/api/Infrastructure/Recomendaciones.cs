@@ -55,6 +55,19 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
             .Include(l => l.Preguntas).ToListAsync(ct);
         var historial = anterior.HasValue ? await Historial(diagnostico.EstudianteId, ct) : [];
         var decision = asignar.Resolver(diagnostico, anterior, historial, lecturas);
+        if (anterior is { Dificultad: 2 } objetivo &&
+            historial.Any(r => r.Objetivo == objetivo && r.Correcta && !r.UsoAyuda) &&
+            !await db.Decisiones.AnyAsync(d => d.DiagnosticoId == diagnostico.Id && d.Regla == Regla.CasoIntegrado, ct))
+        {
+            var caso = await db.Lecturas.Include(l => l.Preguntas).Where(l => l.OrigenId == CasoClima.Id)
+                .OrderByDescending(l => l.ImportadaEn).FirstOrDefaultAsync(ct);
+            if (caso != null)
+            {
+                var plan = new Plan(objetivo, null, Regla.CasoIntegrado,
+                    "Ya aplicaste la estrategia sin ayuda en el nivel 2. Ahora compara dos fuentes.", decision.Evidencia);
+                decision = Decision.Crear(diagnostico, plan, Sesion.AbrirCaso(diagnostico.EstudianteId, caso));
+            }
+        }
         if (previa != null)
         {
             if (previa.SesionId == null && decision.SesionId == null)
@@ -71,7 +84,7 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
     {
         var filas = await (
             from s in db.Sesiones
-            where s.EstudianteId == estudiante && s.Tipo != TipoSesion.Diagnostico
+            where s.EstudianteId == estudiante && s.Tipo != TipoSesion.Diagnostico && s.Lectura.OrigenId != CasoClima.Id
             from a in s.Asignaciones
             from r in a.Intentos
             where r.Intento == 1 && a.Tarea != Tarea.Guiada

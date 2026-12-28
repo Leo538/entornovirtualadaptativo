@@ -108,6 +108,26 @@ public partial class RecorridoPostgresTests
             Assert.Equal(5, evidencia.Lecturas);
             Assert.Equal(aciertos, evidencia.Aciertos);
             Assert.Equal(7, await db.Decisiones.CountAsync());
+            if (dificultad == 2)
+            {
+                var claveNivel = lecturas.Single(l => l.OrigenId == item.Lectura).Preguntas.Single(p => p.OrigenId == item.Pregunta).Clave;
+                (await alumno.PostAsJsonAsync($"/api/sesiones/{actividad.Id}/respuestas",
+                    new EnvioDto(Guid.NewGuid(), item.Pregunta, claveNivel))).EnsureSuccessStatusCode();
+                var caso = await Recomendar(retorno);
+                Assert.Equal("casos_integrados", caso.Destino);
+                var expediente = await Confirmar(retorno, caso.SesionId!.Value);
+                var url = $"/api/sesiones/{expediente.Id}";
+                foreach (var paso in new[]{new EnvioDto(Guid.NewGuid(), 1, "B"), new EnvioDto(Guid.NewGuid(), 2, "A")})
+                    (await alumno.PostAsJsonAsync(url + "/respuestas", paso)).EnsureSuccessStatusCode();
+                Assert.Equal("Conclusion", Assert.Single((await retorno.GetFromJsonAsync<SesionDto>(url))!.Pendientes).Tarea);
+                var cierre = new EnvioDto(Guid.NewGuid(), 3, "C", Fragmentos: [2, 4]);
+                Assert.Equal(HttpStatusCode.BadRequest, (await alumno.PostAsJsonAsync(url + "/respuestas",
+                    cierre with { Fragmentos = [1, 2] })).StatusCode);
+                for (int i = 0; i < 2; i++)
+                    (await retorno.PostAsJsonAsync(url + "/respuestas", cierre)).EnsureSuccessStatusCode();
+                Assert.Equal(3, await db.Respuestas.CountAsync(r => r.SesionId == expediente.Id));
+                Assert.NotEqual(caso.Id, (await Recomendar(alumno)).Id);
+            }
             if (uso != UsoActividad.Refuerzo) return;
 
             Assert.Equal("Guiada", actividad.Pendientes[0].Tarea);
@@ -139,8 +159,8 @@ public partial class RecorridoPostgresTests
             await using var fuente = File.OpenRead(RutaCatalogo);
             await importador.Ejecutar(fuente, origenes, default);
         }
-        Assert.Equal(origenes.Length, await db.Lecturas.CountAsync());
-        Assert.Equal(origenes.Length * 12, await db.Set<Pregunta>().CountAsync());
-        Assert.Equal(origenes.Length * 48, await db.Set<Opcion>().CountAsync());
+        Assert.Equal(origenes.Length + 1, await db.Lecturas.CountAsync());
+        Assert.Equal(origenes.Length * 12 + 3, await db.Set<Pregunta>().CountAsync());
+        Assert.Equal(origenes.Length * 48 + 9, await db.Set<Opcion>().CountAsync());
     }
 }
