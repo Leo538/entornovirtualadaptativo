@@ -106,7 +106,7 @@ de esta guía. Comprueban dos aperturas simultáneas, la reanudación con otro
 cliente y el aislamiento entre las dos cuentas y ambos tipos de sesión.
 
 Para verificar la importación puedes repetir el comando y consultar las
-cantidades. Con una versión por lectura deben aparecer 10, 120 y 480.
+cantidades. Con una versión por lectura deben aparecer 11 lecturas (10 originales y un expediente), 123 preguntas y 489 opciones.
 
 ```powershell
 docker compose run --rm api importar /datos/LECTURAS_TIPOLOGIAS_TEXTUALES.json
@@ -240,7 +240,7 @@ puede asignar contenido recién importado. Si sigue faltando material,
 la decisión de espera se reutiliza. El piloto cubre el primer avance
 a dificultad 2 y tiene un número limitado de ítems por ruta.
 
-### Destinos de las 34 actividades
+### Destinos de las 34 actividades originales y del expediente
 
 La respuesta de `POST /api/recomendacion` incluye `destino` y `ayuda`.
 La API deriva el destino de la regla persistida. Al recuperar una sesión
@@ -248,13 +248,34 @@ se usan su versión del texto, su pregunta y su fase. El diagnóstico sigue
 en Lecturas. Sin actividad elegible, el destino es nulo y la bitácora
 muestra el motivo sin ofrecer un botón para empezar.
 
-| Sala | Material disponible | Pendiente |
+| Sala | Material disponible | Recorrido |
 | --- | --- | --- |
 | Lecturas | 27 ítems de la tabla anterior. Son 3 entradas, 17 prácticas y 7 de nivel 2. | El avance de dificultad mantiene la lectura autónoma. |
-| Taller de lectura | 7 refuerzos. Localizar datos con 10/3, 14/2 y 21/4. Inferir significado con 3/6 y 22/5. Evaluar la función con 14/10 y 21/11. | Cada uno tiene texto, consigna, opciones y justificación. Faltan fragmentos evaluables, pista específica y un ítem de transferencia vinculado. |
-| Casos integrados | Ningún caso publicado. Los ítems 3/2, 3/11, 12/3, 12/5 y 12/10 son candidatos para contrastar cómo se presenta el clima en «Florecían» y «Mal tiempo». | Las dos lecturas están aprobadas. Falta definir una tarea entre fuentes, una conclusión respaldada, las evidencias válidas y los prerrequisitos del caso. |
+| Taller de lectura | 7 refuerzos. Localizar datos con 10/3, 14/2 y 21/4. Inferir significado con 3/6 y 22/5. Evaluar la función con 14/10 y 21/11. | 14/2 incorpora guía y transferencia. Los otros seis conservan la práctica de una pregunta. |
+| Casos integrados | Expediente 1001, «Entre la lluvia y el granizo». | Compara fragmentos de «Florecían» (3) y «Mal tiempo» (12). |
 
-Los candidatos mantienen su uso individual en Lecturas. La puerta este
+**Taller.** En «Los colores en la física» se localiza un dato explícito
+sobre el experimento de Newton. La fase `Guiada` requiere un fragmento.
+La pista del tutor queda registrada con su fecha. La guía se considera
+vista y se excluye de la puntuación aunque no se pida pista. La fase
+`Transferencia` usa 14/1 para localizar el año sin ayuda. Solo su primer
+intento independiente puede sumar evidencia de progresión.
+
+**Caso.** ¿Cómo cambia la experiencia del clima entre las dos fuentes?
+El expediente combina perspectivas sobre la lluvia y el granizo. Primero
+se recupera un dato, luego se infiere una relación y al final se defiende
+una conclusión con un fragmento de cada fuente. Se ofrece una vez por
+diagnóstico tras un acierto independiente de primer intento en la habilidad
+actual de nivel 2. Sus tres respuestas quedan fuera de la medición autónoma.
+Al terminar se retoma la habilidad de origen.
+
+En `POST /api/sesiones/{id}/respuestas`, envía `fragmentos` como lista
+de números de párrafo desde 1 según el orden del texto. Para la conclusión,
+1 y 2 son de A, 3 y 4 de B. Conserva el mismo `envioId`, código y selección
+al reintentar. Recupera la tarea desde `pendientes` de la sesión.
+La migración conserva las asignaciones anteriores en su formato original.
+
+Los textos mantienen su uso individual en Lecturas. La puerta este
 queda reservada para una asignación explícita de caso. Los permisos de
 depuración permiten revisar la sala sin generar una asignación.
 
@@ -299,7 +320,20 @@ godot --editor --path ..\..\apps\estudiante
    y sin mezclar la práctica libre. La bitácora debe señalar el norte.
    Confirma la lectura, reinicia y comprueba que **Continuar** abre la
    misma pregunta del Taller.
-6. Para detener esta prueba ejecuta `docker compose down` en esa consola.
+6. En una base nueva, para repetir el ensayo de Taller, usa las opciones
+   en orden de pregunta **A, B, D, A, D, A** en el diagnóstico de alumno10
+   y **A** en cada una de las cinco prácticas. En la guía pide una pista,
+   marca un párrafo y responde. Reinicia antes de responder sobre el año.
+   Confirma que la mesa recupera el segundo ítem sin botón de pista.
+7. Para probar el caso con alumno11 usa **D, A, D, C, A, A** en el
+   diagnóstico y **C, D, A, B, D** en las prácticas sin ayuda. El avance
+   sigue en Lecturas. En «¡Vaya gas!» elige C y en «La adopción de
+   decisiones humilde» elige C. Abre la bitácora y entra por el este.
+   Responde las dos primeras preguntas del caso. Reinicia y comprueba que
+   se conserva la conclusión pendiente. Selecciona evidencia de A y B,
+   confirma y revisa la nueva decisión. Estas secuencias son para pruebas
+   aisladas con el catálogo y los umbrales predeterminados.
+8. Para detener esta prueba ejecuta `docker compose down` en esa consola.
    El volumen se conserva. Abre una consola nueva para usar los puertos
    habituales. Si las cuentas ya tienen progreso, el tutor lo retomará.
 

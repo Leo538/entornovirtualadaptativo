@@ -130,9 +130,16 @@ una afirmación y justificar su elección.
    la actividad después de confirmar la lectura.
 8. También puedes ir a pie por la puerta iluminada. En **Lecturas**, al
    oeste, consulta al tutor de la derecha. En el **Taller de lectura**, al
-   norte, abre el refuerzo en la mesa central y consulta el tablero para
-   repasar la estrategia. Al completar la pregunta, vuelve al vestíbulo
-   para ver la siguiente decisión. La práctica libre sigue en el atril.
+   norte, abre la mesa central. En «Los colores en la física» selecciona
+   un párrafo y pide una pista al tutor si la necesitas. Después localiza
+   otro dato sin ayuda.
+9. En **Casos integrados**, al este, consulta las fuentes A y B. Recupera
+   un dato, relaciona indicios y justifica tu conclusión con un fragmento
+   de cada texto. Tras completar la tarea consulta la nueva decisión en
+   la bitácora. La práctica libre sigue disponible en el atril de Lecturas.
+
+Para reproducir las tres rutas con F5, sigue la [prueba con dos perfiles
+y una base aislada](services/api/README.md#comprobar-dos-perfiles-con-f5).
 
 ### Al volver a ingresar
 
