@@ -5,6 +5,7 @@ extends SceneTree
 class ClientePrueba extends ClienteLecturas:
 	var fase := "Lectura"
 	var sin_conexion := true
+	var destino := "lecturas"
 	var envios: Array[Dictionary] = []
 
 	func obtener_recomendacion() -> Resultado:
@@ -13,7 +14,8 @@ class ClientePrueba extends ClienteLecturas:
 		return Resultado.new(200, {
 			"dimension": "Crítico", "dificultad": 1, "titulo": "Libro de prueba",
 			"estado": "SinContenido" if fase == "Completado" else "Pendiente",
-			"sesionId": "asignada", "fase": fase,
+			"sesionId": "asignada", "fase": fase, "ayuda": "Consulta al tutor.",
+			"destino": null if fase == "Completado" else destino,
 			"mensaje": "Practica la intención de una expresión.", "motivo": "Decisión de prueba"
 		})
 
@@ -71,8 +73,45 @@ func _abrir_sala(cliente: ClienteLecturas) -> Biblioteca:
 	return sala
 
 
+func _probar_bitacora() -> void:
+	var cliente := ClientePrueba.new(root)
+	cliente.sin_conexion = false
+	var ruta := RutaDiagnostico.new()
+	var vestibulo := preload("res://vestibulo/vestibulo.tscn").instantiate() as Vestibulo
+	vestibulo.configurar("Mujer", &"")
+	root.add_child(vestibulo)
+	vestibulo.seguir_ruta(ruta, cliente)
+	ruta.recibir({"fase": "Lectura", "respuestas": []})
+	_comprobar(ruta.destino == &"lecturas", "El diagnóstico debe abrir Lecturas.")
+	ruta.recibir({"fase": "Completado", "respuestas": []})
+	var ficha := vestibulo.bitacora
+	var boton := ficha.get_node("%Iniciar") as Button
+	for destino in ["lecturas", "taller", "casos_integrados"]:
+		cliente.destino = destino
+		cliente.fase = "Lectura"
+		ruta.actualizar_practica(cliente)
+		ficha.presentar(ruta)
+		_comprobar(boton.text == "Iniciar", "Se esperaba una práctica sin empezar.")
+		_comprobar(ficha.get_node("%Titulo").text == "Libro de prueba", "Falta el título.")
+		vestibulo.habilitar_paso_temporal(true)
+		vestibulo.habilitar_paso_temporal(false)
+		for puerta: Puerta in vestibulo.accesos.get_children():
+			_comprobar(puerta.recomendada == (puerta.destino == destino), "Puerta incorrecta.")
+			_comprobar(puerta.disponible == (puerta.recomendada or puerta.destino == &"lecturas"),
+					"El permiso temporal cambió la ruta.")
+		cliente.fase = "Actividades"
+		ruta.actualizar_practica(cliente)
+		_comprobar(boton.text == "Continuar" and ruta.destino == destino, "Cambió la asignación.")
+	cliente.fase = "Completado"
+	ruta.actualizar_practica(cliente)
+	_comprobar(not boton.visible and ruta.destino.is_empty(), "Se ofreció una tarea inexistente.")
+	vestibulo.queue_free()
+	await process_frame
+
+
 func _probar() -> void:
 	create_timer(10).timeout.connect(func() -> void: quit(1))
+	await _probar_bitacora()
 	var cliente := ClientePrueba.new(root)
 	var sala := _abrir_sala(cliente)
 	await process_frame
