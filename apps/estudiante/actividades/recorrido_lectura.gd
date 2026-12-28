@@ -94,7 +94,7 @@ func _responder(codigo: String) -> void:
 		return
 	if _envio.is_empty():
 		_envio = {
-			"envioId": _nuevo_id(),
+			"envioId": ClienteLecturas.nuevo_id_envio(),
 			"preguntaId": int(_pendientes[0].id),
 			"codigo": codigo
 		}
@@ -117,12 +117,3 @@ func _responder(codigo: String) -> void:
 	_envio = {}
 	_preguntas.mostrar_recibo(respuesta.datos, _pendientes.is_empty())
 	_libro.habilitar_actividades(_pendientes.is_empty())
-
-
-static func _nuevo_id() -> String:
-	# UUID v4 generado una sola vez por confirmación, incluso si se pierde el recibo.
-	var bytes := Crypto.new().generate_random_bytes(16)
-	bytes[6] = (bytes[6] & 0x0f) | 0x40
-	bytes[8] = (bytes[8] & 0x3f) | 0x80
-	var hexadecimal := bytes.hex_encode()
-	return hexadecimal.insert(20, "-").insert(16, "-").insert(12, "-").insert(8, "-")

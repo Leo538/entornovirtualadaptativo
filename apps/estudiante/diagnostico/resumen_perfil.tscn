@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://diagnostico/resumen_perfil.gd" id="1_perfil"]
+
+[node name="ResumenPerfil" type="PanelContainer"]
+theme_type_variation = &"Ficha"
+propagate_maximum_size = false
+custom_maximum_size = Vector2(706, -1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+script = ExtResource("1_perfil")
+
+[node name="Contenido" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Estado" type="Label" parent="Contenido"]
+theme_type_variation = &"Dorado"
+text = "DIAGNÓSTICO INICIAL  ·  COMPLETADO"
+autowrap_mode = 3
+
+[node name="Titulo" type="Label" parent="Contenido"]
+theme_type_variation = &"Titulo"
+text = "Tu perfil lector"
+autowrap_mode = 3
+
+[node name="Explicacion" type="Label" parent="Contenido"]
+theme_type_variation = &"Ayuda"
+text = "Resultados provisionales según tu primera respuesta a cada pregunta."
+autowrap_mode = 3
+
+[node name="Dimensiones" type="VBoxContainer" parent="Contenido"]
+theme_override_constants/separation = 8
+
+[node name="Nota" type="Label" parent="Contenido"]
+theme_type_variation = &"Ayuda"
+autowrap_mode = 3
+
+[node name="Continuar" type="Button" parent="Contenido"]
+custom_minimum_size = Vector2(0, 46)
+text = "Continuar a la biblioteca"
+mouse_default_cursor_shape = 2

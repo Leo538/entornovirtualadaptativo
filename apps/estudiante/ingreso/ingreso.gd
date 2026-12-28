@@ -2,6 +2,7 @@ extends Node
 
 const SELECCION := preload("res://ingreso/seleccion_personaje.tscn")
 const ENCUESTA := preload("res://ingreso/encuesta.tscn")
+const DIAGNOSTICO := preload("res://diagnostico/diagnostico_inicial.tscn")
 const VESTIBULO := preload("res://vestibulo/vestibulo.tscn")
 const SALAS := {
 	&"lecturas": preload("res://escenas/biblioteca.tscn"),
@@ -45,13 +46,22 @@ func _continuar() -> void:
 		var encuesta := ENCUESTA.instantiate() as Encuesta
 		encuesta.respondida.connect(_responder)
 		_mostrar(encuesta)
+	elif servicio is ClienteLecturas:
+		var diagnostico := DIAGNOSTICO.instantiate() as DiagnosticoInicial
+		diagnostico.continuar.connect(_entrar_en_biblioteca)
+		_mostrar(diagnostico)
+		diagnostico.iniciar(servicio as ClienteLecturas)
 	else:
-		if OS.has_feature("editor") and OS.is_debug_build() and depuracion == null:
-			depuracion = preload("res://depuracion/menu_depuracion.tscn").instantiate()
-			add_child(depuracion)
-			depuracion.destino_solicitado.connect(_abrir_sala)
-			depuracion.acceso_cambiado.connect(_actualizar_puertas)
-		_abrir_vestibulo()
+		_entrar_en_biblioteca()
+
+
+func _entrar_en_biblioteca() -> void:
+	if OS.has_feature("editor") and OS.is_debug_build() and depuracion == null:
+		depuracion = preload("res://depuracion/menu_depuracion.tscn").instantiate()
+		add_child(depuracion)
+		depuracion.destino_solicitado.connect(_abrir_sala)
+		depuracion.acceso_cambiado.connect(_actualizar_puertas)
+	_abrir_vestibulo()
 
 
 func _mostrar(siguiente: Node) -> void:

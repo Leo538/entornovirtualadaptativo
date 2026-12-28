@@ -32,6 +32,18 @@ En los siguientes arranques basta con `docker compose up -d` si el
 código, el contenido y el esquema no han cambiado. Conserva `.env`
 mientras uses el mismo volumen.
 
+## Actualizar una instalación de la versión anterior
+
+Desde `services/api`, conserva el archivo `.env`, el catálogo y el volumen
+existentes. Aplica las migraciones con la nueva imagen antes de abrir Godot.
+
+```powershell
+docker compose up -d --wait postgres
+docker compose build api
+docker compose run --rm api migrar
+docker compose up -d api
+```
+
 ## Verificación con F5
 
 Abre `apps/estudiante/project.godot` con Godot 4.8. El cliente usa
@@ -43,16 +55,23 @@ La variable de entorno tiene prioridad.
 1. Pulsa F5. Usa `alumno10` o `alumno11`, también válidos con el sufijo
    `@test.com`. Sus claves son `ALUMNO10_PASSWORD` y `ALUMNO11_PASSWORD`
    de `.env`. El acceso de desarrollo se ofrece únicamente en Development.
-2. Si falta el perfil local, elige personaje y responde la encuesta. Con
-   WASD o las flechas, camina hacia el patio y ve al oeste. Pulsa E en
-   Lecturas y luego en el atril central.
-3. Abre el libro y pulsa **Actividades**. Selecciona una opción. Puedes
+2. Si falta el perfil local, elige personaje y responde la encuesta.
+   En el diagnóstico confirma una respuesta y pide una pista en la
+   pregunta siguiente. Pulsa F8 y vuelve a entrar con la misma cuenta.
+   Comprueba que la pregunta pendiente conserva su pista.
+3. Tras un error, pulsa **Volver a intentar** para corregir tu elección.
+   Completa los seis ítems, revisa los resultados y vuelve a iniciar sesión.
+   Comprueba que se recupera el resumen. Repite con la otra cuenta, elige
+   opciones distintas y contrasta los resultados.
+4. Pulsa **Continuar a la biblioteca**. Con WASD o las flechas, camina
+   hacia el patio y ve al oeste. Pulsa E en Lecturas y luego en el atril.
+5. Abre el libro y pulsa **Actividades**. Selecciona una opción. Puedes
    volver al libro sin perder la selección ni la página. Confirma y
    revisa la justificación. Cierra el juego con F8.
-4. Repite el recorrido con la misma cuenta. Debe aparecer la pregunta
+6. Repite el recorrido con la misma cuenta. Debe aparecer la pregunta
    inferencial al entrar en **Actividades**. La otra cuenta conserva su
    propio avance. Al completar la pregunta crítica se habilita el resumen.
-5. Para probar un corte antes de confirmar, ejecuta `docker compose stop api`.
+7. Para probar un corte antes de confirmar, ejecuta `docker compose stop api`.
    Confirma una opción, espera el aviso, usa `docker compose start api`
    y pulsa **Reenviar respuesta**. El cliente conserva la opción y el
    identificador del envío. Si recreas el contenedor, vuelve a iniciar

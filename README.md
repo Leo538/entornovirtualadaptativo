@@ -6,11 +6,11 @@ Desarrollar un entorno virtual que adapte progresivamente las lecturas y las
 actividades al desempeño de los estudiantes de Ingeniería de Software de la UTA
 para apoyar la comprensión lectora literal, inferencial y crítica.
 
-El primer recorrido persistente conecta la Sala de Lecturas de Godot con
-ASP.NET Core y PostgreSQL. En el atril se puede leer «Otavalo, una joya
-para visitar», responder tres preguntas y retomar el trabajo después de
-cerrar el juego. Las secciones de alcance y arquitectura describen
-también los incrementos previstos.
+El diagnóstico inicial y la práctica del atril usan el banco de «Otavalo,
+una joya para visitar». Godot recupera desde ASP.NET Core y PostgreSQL
+las preguntas asignadas, las respuestas y el perfil lector de cada cuenta.
+Las secciones de alcance y arquitectura describen también los incrementos
+previstos.
 
 Consulta la [guía local de la API](services/api/README.md) para preparar
 las cuentas, importar el banco y ejecutar las pruebas con Docker Compose.
@@ -113,17 +113,24 @@ una afirmación y justificar su elección.
    `apps/estudiante/project.godot` con Godot 4.8 y pulsa F5.
 2. Inicia sesión con una de las dos cuentas locales. En el primer ingreso
    elige un personaje y completa la encuesta de demostración.
-3. Cruza el patio hacia la puerta oeste, entra en Lecturas y acércate al
+3. Responde las seis preguntas del diagnóstico. Puedes consultar el texto,
+   pedir una pista y corregir una vez una respuesta incorrecta. Si sales
+   después de confirmar, al ingresar de nuevo retomas la primera pendiente.
+4. Revisa el perfil provisional por dimensión. La primera respuesta cuenta
+   para el resultado y las correcciones quedan registradas por separado.
+   Al volver a iniciar sesión se recupera este resumen. Pulsa **Continuar
+   a la biblioteca** para entrar al vestíbulo.
+5. Cruza el patio hacia la puerta oeste, entra en Lecturas y acércate al
    atril. Pulsa E para abrir el libro.
-4. En **Actividades** puedes consultar el texto mientras respondes. Al
+6. En **Actividades** puedes consultar el texto mientras respondes. Al
    confirmar, la API guarda tu elección y devuelve una justificación.
    Si pierdes la conexión, puedes reenviar la misma respuesta.
-5. Cierra el juego tras la primera confirmación. Al ingresar con la misma
+7. Cierra el juego tras la primera confirmación. Al ingresar con la misma
    cuenta y abrir **Actividades**, continúa en la segunda pregunta. Al
    terminar las tres se muestra un resumen. **Volver a la sala** devuelve
    el control al personaje junto al atril.
 
 El atril usa la lectura 20 de la API. La encuesta, los demás puestos y
 las otras salas conservan su comportamiento de demostración. Las marcas
-del libro y el avatar se guardan en el dispositivo. El diagnóstico, el
-motor adaptativo y el panel docente quedan para incrementos posteriores.
+del libro y el avatar se guardan en el dispositivo. El motor adaptativo y
+el panel docente quedan para incrementos posteriores.
