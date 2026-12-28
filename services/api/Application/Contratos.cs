@@ -44,7 +44,7 @@ public sealed record SesionDto(Guid Id, LecturaDto Lectura, PreguntaDto[] Pendie
     public static SesionDto De(Sesion sesion)
     {
         var ordenadas = sesion.Asignaciones.OrderBy(a => a.Orden).ToArray();
-        var pendientes = ordenadas.Where(a => sesion.Fase != FaseDiagnostico.Lectura && a.Intentos.Count == 0)
+        var pendientes = ordenadas.Where(a => sesion.Fase != FaseSesion.Lectura && a.Intentos.Count == 0)
             .Select(a =>
         {
             var p = a.Pregunta;

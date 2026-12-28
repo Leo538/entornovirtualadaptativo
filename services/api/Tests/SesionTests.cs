@@ -54,19 +54,19 @@ public class SesionTests
     public void SoloLaConfirmacionHabilitaElDiagnosticoYNoCambiaAlReenviarla()
     {
         var sesion = Nueva(TipoSesion.Diagnostico);
-        Assert.Equal(FaseDiagnostico.Lectura, sesion.Fase);
+        Assert.Equal(FaseSesion.Lectura, sesion.Fase);
         Assert.Throws<ConflictoDeSesion>(() => sesion.PedirAyuda(4));
         Assert.Throws<ConflictoDeSesion>(() => sesion.Responder(Guid.NewGuid(), 4, "A"));
         Assert.All(sesion.Perfil, d => Assert.Equal(0, d.Respondidos));
         sesion.FinalizarLectura();
         var instante = sesion.LecturaFinalizadaEn;
         Assert.NotNull(instante);
-        Assert.Equal(FaseDiagnostico.Actividades, sesion.Fase);
+        Assert.Equal(FaseSesion.Actividades, sesion.Fase);
         foreach (var id in new[] { 4, 5, 6, 7, 8, 9 })
             sesion.Responder(Guid.NewGuid(), id, "A");
         sesion.FinalizarLectura();
         Assert.Equal(instante, sesion.LecturaFinalizadaEn);
-        Assert.Equal(FaseDiagnostico.Completado, sesion.Fase);
+        Assert.Equal(FaseSesion.Completado, sesion.Fase);
         Assert.Throws<ConflictoDeSesion>(() => Nueva().FinalizarLectura());
     }
 

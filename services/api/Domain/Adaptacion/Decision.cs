@@ -19,6 +19,11 @@ public sealed class Decision
 
     public Objetivo Objetivo => new(Habilidad, Dificultad);
 
+    // Si faltó la actividad de entrada, conservamos el criterio del diagnóstico al ampliar el catálogo.
+    public Objetivo? ObjetivoDePractica() =>
+        SesionId == null && Regla is Regla.ApoyoInicial or Regla.ExplorarDimension or Regla.Entrada
+            ? null : Objetivo;
+
     public static Decision Crear(Sesion diagnostico, Plan plan, Sesion? practica) => new()
     {
         DiagnosticoId = diagnostico.Id,

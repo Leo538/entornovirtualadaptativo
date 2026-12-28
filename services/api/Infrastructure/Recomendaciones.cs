@@ -49,7 +49,7 @@ public sealed class Recomendaciones(ArchivoDb db, AsignarPractica asignar, Catal
 
     private async Task<Decision> Guardar(Sesion diagnostico, Decision? previa, CancellationToken ct)
     {
-        var anterior = previa is { SesionId: null, Evidencia.Perfil.Length: > 0 } ? null : previa?.Objetivo;
+        var anterior = previa?.ObjetivoDePractica();
         var versiones = catalogo.Versiones;
         var lecturas = await db.Lecturas.Where(l => versiones.Contains(l.Version))
             .Include(l => l.Preguntas).ToListAsync(ct);

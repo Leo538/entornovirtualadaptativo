@@ -6,7 +6,7 @@ public sealed class ConflictoDeSesion(string mensaje) : Exception(mensaje);
 public sealed class RespuestaInvalida(string mensaje) : Exception(mensaje);
 
 public enum TipoSesion { Practica, Diagnostico, Recomendada }
-public enum FaseDiagnostico { Lectura, Actividades, Completado }
+public enum FaseSesion { Lectura, Actividades, Completado }
 
 public sealed class Sesion
 {
@@ -17,9 +17,9 @@ public sealed class Sesion
     public required Lectura Lectura { get; init; }
     public DateTimeOffset IniciadaEn { get; init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? LecturaFinalizadaEn { get; private set; }
-    public FaseDiagnostico? Fase => Tipo == TipoSesion.Practica ? null
-        : TerminadaEn.HasValue ? FaseDiagnostico.Completado
-        : LecturaFinalizadaEn.HasValue ? FaseDiagnostico.Actividades : FaseDiagnostico.Lectura;
+    public FaseSesion? Fase => Tipo == TipoSesion.Practica ? null
+        : TerminadaEn.HasValue ? FaseSesion.Completado
+        : LecturaFinalizadaEn.HasValue ? FaseSesion.Actividades : FaseSesion.Lectura;
     public DateTimeOffset? TerminadaEn { get; private set; }
     public List<Asignacion> Asignaciones { get; init; } = [];
     public List<PerfilDimension> Perfil { get; init; } = [];
@@ -67,7 +67,7 @@ public sealed class Sesion
 
     private void VerificarLectura()
     {
-        if (Fase == FaseDiagnostico.Lectura)
+        if (Fase == FaseSesion.Lectura)
             throw new ConflictoDeSesion("Confirma que terminaste de leer antes de iniciar las preguntas.");
     }
 
