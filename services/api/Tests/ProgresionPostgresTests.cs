@@ -15,6 +15,32 @@ namespace Archivo.Tests;
 public partial class RecorridoPostgresTests
 {
     [ConPostgres]
+    public Task DosPistasDejanTresValidasYLaSiguienteLecturaSeConserva() =>
+        EnEsquemaTemporal(async (fabrica, db, clave) =>
+        {
+            await ImportarPiloto(fabrica, db);
+            using var alumno = await Entrar(fabrica, "alumno10", clave);
+            await CompletarDiagnostico(alumno, Nivel.Literal);
+            foreach (var (codigo, pista) in new[] { ("C", false), ("C", true), ("A", false), ("C", false), ("C", true) })
+            {
+                var actual = await Recomendar(alumno);
+                var sesion = await Confirmar(alumno, actual.SesionId!.Value);
+                var pregunta = Assert.Single(sesion.Pendientes);
+                var ruta = $"/api/sesiones/{sesion.Id}";
+                if (pista)
+                    (await alumno.PostAsJsonAsync(ruta + "/ayudas", new SolicitudAyuda(pregunta.Id))).EnsureSuccessStatusCode();
+                var envio = new EnvioDto(Guid.NewGuid(), pregunta.Id, codigo);
+                (await alumno.PostAsJsonAsync(ruta + "/respuestas", envio)).EnsureSuccessStatusCode();
+            }
+            var proxima = await Recomendar(alumno);
+            Assert.Equal(new ProgresoDto(3, 1, 3, 5, 2), proxima.Progreso);
+            Assert.Equal("Los colores en la física", proxima.Titulo);
+            Assert.Equal("lecturas", proxima.Destino);
+            using var regreso = await Entrar(fabrica, "alumno10", clave);
+            Assert.Equal(proxima, await Recomendar(regreso));
+        });
+
+    [ConPostgres]
     public Task LasTresHabilidadesTienenEntradasRefuerzosYAvancesReales() =>
         EnEsquemaTemporal(async (fabrica, db, _) =>
         {
@@ -85,7 +111,10 @@ public partial class RecorridoPostgresTests
                 if (i == 0)
                 {
                     // El esquema tenía solo Otavalo. Incorporar el piloto debe reactivar la ruta.
-                    Assert.Equal("SinContenido", (await Recomendar(alumno)).Estado);
+                    var espera = await Recomendar(alumno);
+                    Assert.Equal("SinContenido", espera.Estado);
+                    Assert.Equal(1, espera.Progreso.Validas);
+                    Assert.Null(espera.Destino);
                     await ImportarPiloto(fabrica, db);
                     Assert.Equal(HttpStatusCode.NotFound,
                         (await alumno.PostAsync("/api/lecturas/3/sesion", null)).StatusCode);
