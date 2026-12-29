@@ -12,7 +12,8 @@ class ClientePrueba extends ClienteLecturas:
 		if sin_conexion:
 			return Resultado.new(0, {})
 		return Resultado.new(200, {
-			"dimension": "Crítico", "dificultad": 1, "titulo": "Libro de prueba",
+			"dimension": "Crítico", "habilidad": "EvaluarFuncion", "regla": "PracticaAdicional",
+			"progreso": {"validas": 3, "aciertos": 1, "lecturas": 3, "minimoItems": 5, "minimoLecturas": 2}, "dificultad": 1, "titulo": "Libro de prueba",
 			"estado": "SinContenido" if fase == "Completado" else "Pendiente",
 			"sesionId": "asignada", "fase": fase, "ayuda": "Consulta al tutor.",
 			"destino": null if fase == "Completado" else destino,
@@ -93,6 +94,8 @@ func _probar_bitacora() -> void:
 		ficha.presentar(ruta)
 		_comprobar(boton.text == "Iniciar", "Se esperaba una práctica sin empezar.")
 		_comprobar(ficha.get_node("%Titulo").text == "Libro de prueba", "Falta el título.")
+		_comprobar("3 de 5" in ficha.get_node("%Motivo").text, "Falta el avance de la habilidad.")
+		_comprobar("Faltan 2" in ficha.get_node("%Tarea").text, "Faltan las respuestas necesarias.")
 		vestibulo.habilitar_paso_temporal(true)
 		vestibulo.habilitar_paso_temporal(false)
 		for puerta: Puerta in vestibulo.accesos.get_children():
@@ -105,6 +108,7 @@ func _probar_bitacora() -> void:
 	cliente.fase = "Completado"
 	ruta.actualizar_practica(cliente)
 	_comprobar(not boton.visible and ruta.destino.is_empty(), "Se ofreció una tarea inexistente.")
+	_comprobar("Sin más tareas" in ficha.get_node("%Tarea").text, "Falta explicar el agotamiento.")
 	var salir := ficha.get_node("%Cerrar") as Button
 	_comprobar(salir.is_visible_in_tree() and not salir.disabled, "Falta salir al agotarse el catálogo.")
 	salir.pressed.emit()
